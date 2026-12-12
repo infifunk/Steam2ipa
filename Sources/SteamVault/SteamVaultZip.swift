@@ -80,7 +80,11 @@ enum SteamVaultZip {
         while let url = enumerator.nextObject() as? URL {
             let values = try url.resourceValues(forKeys: [.isDirectoryKey, .fileSizeKey])
             if values.isDirectory != true {
-                totalBytes += Int64(values.fileSize ?? 0)
+                guard expectedFiles < 200_000 else { throw SteamVaultZipError.archiveTooLarge }
+                let fileBytes = Int64(values.fileSize ?? 0)
+                let (nextTotal, overflow) = totalBytes.addingReportingOverflow(fileBytes)
+                guard !overflow, nextTotal >= 0 else { throw SteamVaultZipError.archiveTooLarge }
+                totalBytes = nextTotal
                 expectedFiles += 1
                 expectedPaths.insert(String(url.standardizedFileURL.path.dropFirst(root.path.count)))
             }
@@ -88,8 +92,12 @@ enum SteamVaultZip {
         SteamLog.event(code: "ZIP-002", message: "Game export file scan completed", details: "total_bytes=\(totalBytes)")
         let journalURL = destination.appendingPathExtension("resume.json")
         var resumeState: ResumeJournal?
-        if let data = try? Data(contentsOf: journalURL),
+        if let journalAttributes = try? fm.attributesOfItem(atPath: journalURL.path),
+           let journalSize = journalAttributes[.size] as? NSNumber,
+           journalSize.uint64Value <= UInt64(SteamVaultPerformanceBudget.manifestPayloadLimitBytes),
+           let data = try? Data(contentsOf: journalURL),
            let saved = try? JSONDecoder().decode(ResumeJournal.self, from: data),
+           saved.entries.count <= 200_000, saved.completedPaths.count <= 200_000,
            saved.sourcePath == root.path,
            saved.destinationPath == destination.path,
            saved.totalBytes == totalBytes,
@@ -396,6 +404,7 @@ enum SteamVaultZip {
     /// before trusting a checkpoint after an app/process interruption.
     private static func validateResume(_ journal: ResumeJournal, root: URL, archive: URL,
                                        progress: @Sendable (SteamVaultZipProgress) -> Void) -> Bool {
+        guard journal.entries.count <= 200_000, journal.completedPaths.count <= 200_000 else { return false }
         do {
             var validatedBytes: Int64 = 0
             var validatedFiles = 0
