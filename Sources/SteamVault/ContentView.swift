@@ -175,14 +175,14 @@ struct ContentView: View {
             if onboardingCompleted && debugOverlayEnabled {
                 GeometryReader { geometry in
                     DebugPerformanceOverlay(accentColor: accentColor)
-                        .frame(width: 196, height: 92)
+                        .frame(width: 196, height: 112)
                         .contentShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
                         .gesture(
                             DragGesture(minimumDistance: 1, coordinateSpace: .global)
                                 .onChanged { value in
                                     let bounds = geometry.frame(in: .global)
                                     let halfWidth: CGFloat = 98
-                                    let halfHeight: CGFloat = 46
+                                    let halfHeight: CGFloat = 56
 
                                     // Preserve the exact point where the finger grabbed the panel.
                                     if debugOverlayGrabOffset == nil {
