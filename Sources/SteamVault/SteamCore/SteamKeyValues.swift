@@ -24,7 +24,7 @@ struct SteamKeyValues {
     private var position = 0
     private var tokens = 0
     init(_ data: Data) throws {
-        guard data.count <= 4 * 1024 * 1024 else { throw SteamFileError.invalid("Steam metadata is too large.") }
+        guard data.count <= SteamVaultPerformanceBudget.metadataInputLimitBytes else { throw SteamFileError.invalid("Steam metadata is too large.") }
         bytes = Array(data)
         if bytes.starts(with: [0xef, 0xbb, 0xbf]) { position = 3 }
     }
