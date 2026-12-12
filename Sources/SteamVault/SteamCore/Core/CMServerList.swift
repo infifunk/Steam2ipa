@@ -141,6 +141,8 @@ actor CMServerList {
 
     private func loadCachedServers() -> [CMServer]? {
         guard let data = UserDefaults.standard.data(forKey: cacheKey),
+              data.count <= SteamVaultPerformanceBudget.networkResponseLimitBytes,
+        guard let data = UserDefaults.standard.data(forKey: cacheKey),
               let cached = try? JSONDecoder().decode([CMServer].self, from: data) else {
             return nil
         }
