@@ -96,6 +96,7 @@ struct DepotManifest {
         var decoder = ProtobufDecoder(data)
         var totalUncompressed: UInt64 = 0
         var totalCompressed: UInt64 = 0
+        var totalChunks = 0
 
         while let tag = try decoder.readTag() {
             switch tag.fieldNumber {
@@ -105,6 +106,11 @@ struct DepotManifest {
                     guard entry.size <= UInt64(Int64.max) - totalUncompressed else {
                         throw SteamError.manifestFetchFailed("Manifest size is too large")
                     }
+                    let (nextChunkCount, chunkOverflow) = totalChunks.addingReportingOverflow(entry.chunks.count)
+                    guard !chunkOverflow, nextChunkCount <= 500_000 else {
+                        throw SteamError.manifestFetchFailed("Manifest contains too many chunks.")
+                    }
+                    totalChunks = nextChunkCount
                     guard manifest.files.count < 100_000 else {
                         throw SteamError.manifestFetchFailed("Manifest contains too many files.")
                     }
@@ -172,7 +178,9 @@ struct DepotManifest {
             }
         }
 
-        guard !filename.isEmpty else { return nil }
+        guard !filename.isEmpty, filename.utf8.count <= 4_096 else {
+            throw SteamError.manifestFetchFailed("Manifest contains an invalid or oversized filename.")
+        }
 
         let decoded = decryptFilename(filename, depotKey: depotKey)
         // Normalize path separators (Steam uses backslashes)
@@ -200,7 +208,7 @@ struct DepotManifest {
             }
         }
 
-        guard !sha.isEmpty else { return nil }
+        guard sha.count == 20 else { throw SteamError.manifestFetchFailed("Manifest contains an invalid chunk hash.") }
 
         return ChunkEntry(
             sha: sha,
