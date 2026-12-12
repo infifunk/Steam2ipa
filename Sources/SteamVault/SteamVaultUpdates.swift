@@ -88,6 +88,9 @@ private final class SteamVaultUpdateModel: ObservableObject {
             request.setValue("application/json", forHTTPHeaderField: "Accept")
             request.setValue("SteamVault iOS updater", forHTTPHeaderField: "User-Agent")
             let (data, response) = try await URLSession.shared.data(for: request)
+            guard data.count <= SteamVaultPerformanceBudget.networkResponseLimitBytes else {
+                throw UpdateError.invalidFeed
+            }
             guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
                 throw URLError(.badServerResponse)
             }
@@ -134,7 +137,10 @@ private final class SteamVaultUpdateModel: ObservableObject {
             guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
                 throw URLError(.badServerResponse)
             }
-            guard latest.size > 0 else { throw UpdateError.invalidFeed }
+            guard latest.size > 0, latest.size <= UInt64(Int64.max) else { throw UpdateError.invalidFeed }
+            if response.expectedContentLength > 0, response.expectedContentLength != Int64(latest.size) {
+                throw UpdateError.sizeMismatch
+            }
             FileManager.default.createFile(atPath: temporaryURL.path, contents: nil)
             let output = try FileHandle(forWritingTo: temporaryURL)
             defer { try? output.close() }
@@ -142,11 +148,13 @@ private final class SteamVaultUpdateModel: ObservableObject {
             let expectedLength = response.expectedContentLength > 0
                 ? response.expectedContentLength : Int64(latest.size)
             var buffer = [UInt8]()
-            buffer.reserveCapacity(64 * 1024)
+            let ioChunkSize = SteamVaultPerformanceBudget.ioBufferBytes
+            buffer.reserveCapacity(ioChunkSize)
             var received: Int64 = 0
             for try await byte in bytes {
+                guard received < Int64(latest.size) else { throw UpdateError.sizeMismatch }
                 buffer.append(byte)
-                if buffer.count >= 64 * 1024 {
+                if buffer.count >= ioChunkSize {
                     let chunk = Data(buffer)
                     try output.write(contentsOf: chunk)
                     received += Int64(chunk.count)
@@ -167,7 +175,7 @@ private final class SteamVaultUpdateModel: ObservableObject {
                 let input = try FileHandle(forReadingFrom: temporaryURL)
                 defer { try? input.close() }
                 var hasher = SHA256()
-                while let chunk = try input.read(upToCount: 1024 * 1024), !chunk.isEmpty {
+                while let chunk = try input.read(upToCount: SteamVaultPerformanceBudget.ioBufferBytes), !chunk.isEmpty {
                     hasher.update(data: chunk)
                 }
                 let actual = hasher.finalize().map { String(format: "%02x", $0) }.joined()
