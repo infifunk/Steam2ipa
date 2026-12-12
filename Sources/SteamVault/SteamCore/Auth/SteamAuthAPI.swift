@@ -49,6 +49,9 @@ enum SteamAuthAPI {
             SteamLog.event(code: eventCode, severity: .error, message: "Steam authentication request failed", details: "stage=\(method); domain=\(ns.domain); code=\(code)")
             throw error
         }
+        guard data.count <= SteamVaultPerformanceBudget.networkResponseLimitBytes else {
+            throw SteamError.authenticationFailed("Steam returned an oversized sign-in response. Please try again.")
+        }
         guard let http = response as? HTTPURLResponse else {
             throw SteamError.authenticationFailed("Steam did not respond. Check your internet connection.")
         }
