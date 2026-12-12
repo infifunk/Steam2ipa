@@ -105,10 +105,14 @@ struct DepotManifest {
                     guard entry.size <= UInt64(Int64.max) - totalUncompressed else {
                         throw SteamError.manifestFetchFailed("Manifest size is too large")
                     }
-                    let compressedAddition = entry.chunks.reduce(UInt64(0)) { $0 &+ UInt64($1.compressedSize) }
-                    let (newCompressedTotal, compressedOverflow) = totalCompressed.addingReportingOverflow(compressedAddition)
-                    guard !compressedOverflow, manifest.files.count < 100_000 else {
-                        throw SteamError.manifestFetchFailed("Manifest contains too many files or compressed bytes.")
+                    guard manifest.files.count < 100_000 else {
+                        throw SteamError.manifestFetchFailed("Manifest contains too many files.")
+                    }
+                    var newCompressedTotal = totalCompressed
+                    for chunk in entry.chunks {
+                        let (next, overflow) = newCompressedTotal.addingReportingOverflow(UInt64(chunk.compressedSize))
+                        guard !overflow else { throw SteamError.manifestFetchFailed("Manifest compressed size is too large.") }
+                        newCompressedTotal = next
                     }
                     totalUncompressed += entry.size
                     totalCompressed = newCompressedTotal
