@@ -41,6 +41,12 @@ enum SteamVaultPerformanceBudget {
         min(4, max(1, Int(selectedBytes / (768 * 1024 * 1024))))
     }
 
+    /// Per-operation decompression output cap. Keeps hostile size fields from
+    /// allocating a large output buffer in one operation.
+    static var decompressionOutputLimitBytes: Int {
+        Int(min(256 * 1024 * 1024, max(16 * 1024 * 1024, selectedBytes / 8)))
+    }
+
     /// Export stops before using the entire configured working-memory budget.
     static var exportFootprintLimit: UInt64 {
         selectedBytes > 0 ? selectedBytes * 3 / 4 : minimumBytes / 2
