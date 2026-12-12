@@ -910,7 +910,7 @@ extension Data {
         let outputLimit = SteamVaultPerformanceBudget.decompressionOutputLimitBytes
         guard expectedSize <= 0 || expectedSize <= outputLimit else { return nil }
         let estimate = count.multipliedReportingOverflow(by: 10)
-        let outputSize = expectedSize > 0 ? expectedSize : (estimate.overflow ? outputLimit : min(outputLimit, estimate.partialValue))
+        let outputSize = expectedSize > 0 ? expectedSize : (estimate.overflow ? outputLimit : Swift.min(outputLimit, estimate.partialValue))
         guard outputSize > 0 else { return nil }
         var outputBuffer = Data(count: outputSize)
 
