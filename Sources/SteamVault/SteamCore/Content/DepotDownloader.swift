@@ -1359,6 +1359,9 @@ final class DepotDownloader {
                 throw SteamError.chunkDownloadFailed("Bad content directory URL")
             }
             let (data, response) = try await Self.http.data(from: url)
+            guard data.count <= SteamVaultPerformanceBudget.networkResponseLimitBytes else {
+                throw SteamError.chunkDownloadFailed("Steam content directory response exceeded the configured network limit.")
+            }
             guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) else {
                 throw SteamError.chunkDownloadFailed("Content directory HTTP \((response as? HTTPURLResponse)?.statusCode ?? 0)")
             }
