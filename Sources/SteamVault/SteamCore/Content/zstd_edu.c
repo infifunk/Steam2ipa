@@ -64,6 +64,59 @@ static jmp_buf *g_zstd_err_jmp;
 #define BAD_ALLOC() ERROR("Memory allocation error")
 #define IMPOSSIBLE() ERROR("An impossibility has occurred")
 
+/* Track decoder allocations while the error-safe wrapper is active.
+ * longjmp skips ordinary stack cleanup, so reclaim every outstanding block
+ * before returning an error to Swift. The safe entry point serializes access. */
+#define ZSTD_TRACKED_ALLOCATION_CAPACITY 256
+static void *g_zstd_allocations[ZSTD_TRACKED_ALLOCATION_CAPACITY];
+static size_t g_zstd_allocation_count;
+static int g_zstd_track_allocations;
+
+static void *zstd_track_malloc(size_t size) {
+    void *ptr = malloc(size);
+    if (ptr && g_zstd_track_allocations) {
+        if (g_zstd_allocation_count >= ZSTD_TRACKED_ALLOCATION_CAPACITY) {
+            free(ptr);
+            ERROR("Too many decoder allocations");
+        }
+        g_zstd_allocations[g_zstd_allocation_count++] = ptr;
+    }
+    return ptr;
+}
+
+static void *zstd_track_calloc(size_t count, size_t size) {
+    void *ptr = calloc(count, size);
+    if (ptr && g_zstd_track_allocations) {
+        if (g_zstd_allocation_count >= ZSTD_TRACKED_ALLOCATION_CAPACITY) {
+            free(ptr);
+            ERROR("Too many decoder allocations");
+        }
+        g_zstd_allocations[g_zstd_allocation_count++] = ptr;
+    }
+    return ptr;
+}
+
+static void zstd_track_free(void *ptr) {
+    if (!ptr) return;
+    if (g_zstd_track_allocations) {
+        for (size_t i = 0; i < g_zstd_allocation_count; ++i) {
+            if (g_zstd_allocations[i] == ptr) {
+                g_zstd_allocations[i] = g_zstd_allocations[--g_zstd_allocation_count];
+                break;
+            }
+        }
+    }
+    free(ptr);
+}
+
+static void zstd_release_tracked_allocations(void) {
+    while (g_zstd_allocation_count > 0) {
+        free(g_zstd_allocations[--g_zstd_allocation_count]);
+        g_zstd_allocations[g_zstd_allocation_count] = NULL;
+    }
+    g_zstd_track_allocations = 0;
+}
+
 typedef uint8_t  u8;
 typedef uint16_t u16;
 typedef uint32_t u32;
@@ -687,8 +740,8 @@ static void decompress_block(frame_context_t *const ctx, ostream_t *const out,
     // Part 3: combine literals and sequence commands to generate output
     execute_sequences(ctx, out, literals, literals_size, sequences,
                       num_sequences);
-    free(literals);
-    free(sequences);
+    zstd_track_free(literals);
+    zstd_track_free(sequences);
 }
 /******* END BLOCK DECOMPRESSION **********************************************/
 
@@ -768,7 +821,7 @@ static size_t decode_literals_simple(istream_t *const in, u8 **const literals,
         CORRUPTION();
     }
 
-    *literals = malloc(size);
+    *literals = zstd_track_malloc(size);
     if (!*literals) {
         BAD_ALLOC();
     }
@@ -835,7 +888,7 @@ static size_t decode_literals_compressed(frame_context_t *const ctx,
         CORRUPTION();
     }
 
-    *literals = malloc(regenerated_size);
+    *literals = zstd_track_malloc(regenerated_size);
     if (!*literals) {
         BAD_ALLOC();
     }
@@ -1042,7 +1095,7 @@ static size_t decode_sequences(frame_context_t *const ctx, istream_t *in,
         return 0;
     }
 
-    *sequences = malloc(num_sequences * sizeof(sequence_command_t));
+    *sequences = zstd_track_malloc(num_sequences * sizeof(sequence_command_t));
     if (!*sequences) {
         BAD_ALLOC();
     }
@@ -1410,7 +1463,7 @@ size_t ZSTD_get_decompressed_size(const void *src, const size_t src_len) {
 
 /******* DICTIONARY PARSING ***************************************************/
 dictionary_t* create_dictionary(void) {
-    dictionary_t* const dict = calloc(1, sizeof(dictionary_t));
+    dictionary_t* const dict = zstd_track_calloc(1, sizeof(dictionary_t));
     if (!dict) {
         BAD_ALLOC();
     }
@@ -1424,11 +1477,11 @@ void free_dictionary(dictionary_t *const dict) {
     FSE_free_dtable(&dict->of_dtable);
     FSE_free_dtable(&dict->ml_dtable);
 
-    free(dict->content);
+    zstd_track_free(dict->content);
 
     memset(dict, 0, sizeof(dictionary_t));
 
-    free(dict);
+    zstd_track_free(dict);
 }
 
 
@@ -1497,7 +1550,7 @@ static void init_dictionary_content(dictionary_t *const dict,
                                     istream_t *const in) {
     // Copy in the content
     dict->content_size = IO_istream_len(in);
-    dict->content = malloc(dict->content_size);
+    dict->content = zstd_track_malloc(dict->content_size);
     if (!dict->content) {
         BAD_ALLOC();
     }
@@ -1517,8 +1570,8 @@ static void HUF_copy_dtable(HUF_dtable *const dst,
     const size_t size = (size_t)1 << src->max_bits;
     dst->max_bits = src->max_bits;
 
-    dst->symbols = malloc(size);
-    dst->num_bits = malloc(size);
+    dst->symbols = zstd_track_malloc(size);
+    dst->num_bits = zstd_track_malloc(size);
     if (!dst->symbols || !dst->num_bits) {
         BAD_ALLOC();
     }
@@ -1536,9 +1589,9 @@ static void FSE_copy_dtable(FSE_dtable *const dst, const FSE_dtable *const src) 
     size_t size = (size_t)1 << src->accuracy_log;
     dst->accuracy_log = src->accuracy_log;
 
-    dst->symbols = malloc(size);
-    dst->num_bits = malloc(size);
-    dst->new_state_base = malloc(size * sizeof(u16));
+    dst->symbols = zstd_track_malloc(size);
+    dst->num_bits = zstd_track_malloc(size);
+    dst->new_state_base = zstd_track_malloc(size * sizeof(u16));
     if (!dst->symbols || !dst->num_bits || !dst->new_state_base) {
         BAD_ALLOC();
     }
@@ -1926,12 +1979,12 @@ static void HUF_init_dtable(HUF_dtable *const table, const u8 *const bits,
 
     const size_t table_size = 1 << max_bits;
     table->max_bits = max_bits;
-    table->symbols = malloc(table_size);
-    table->num_bits = malloc(table_size);
+    table->symbols = zstd_track_malloc(table_size);
+    table->num_bits = zstd_track_malloc(table_size);
 
     if (!table->symbols || !table->num_bits) {
-        free(table->symbols);
-        free(table->num_bits);
+        zstd_track_free(table->symbols);
+        zstd_track_free(table->num_bits);
         BAD_ALLOC();
     }
 
@@ -2009,8 +2062,8 @@ static void HUF_init_dtable_usingweights(HUF_dtable *const table,
 }
 
 static void HUF_free_dtable(HUF_dtable *const dtable) {
-    free(dtable->symbols);
-    free(dtable->num_bits);
+    zstd_track_free(dtable->symbols);
+    zstd_track_free(dtable->num_bits);
     memset(dtable, 0, sizeof(HUF_dtable));
 }
 /******* END HUFFMAN PRIMITIVES ***********************************************/
@@ -2126,9 +2179,9 @@ static void FSE_init_dtable(FSE_dtable *const dtable,
     dtable->accuracy_log = accuracy_log;
 
     const size_t size = (size_t)1 << accuracy_log;
-    dtable->symbols = malloc(size * sizeof(u8));
-    dtable->num_bits = malloc(size * sizeof(u8));
-    dtable->new_state_base = malloc(size * sizeof(u16));
+    dtable->symbols = zstd_track_malloc(size * sizeof(u8));
+    dtable->num_bits = zstd_track_malloc(size * sizeof(u8));
+    dtable->new_state_base = zstd_track_malloc(size * sizeof(u16));
 
     if (!dtable->symbols || !dtable->num_bits || !dtable->new_state_base) {
         BAD_ALLOC();
@@ -2305,9 +2358,9 @@ static void FSE_decode_header(FSE_dtable *const dtable, istream_t *const in,
 }
 
 static void FSE_init_dtable_rle(FSE_dtable *const dtable, const u8 symb) {
-    dtable->symbols = malloc(sizeof(u8));
-    dtable->num_bits = malloc(sizeof(u8));
-    dtable->new_state_base = malloc(sizeof(u16));
+    dtable->symbols = zstd_track_malloc(sizeof(u8));
+    dtable->num_bits = zstd_track_malloc(sizeof(u8));
+    dtable->new_state_base = zstd_track_malloc(sizeof(u16));
 
     if (!dtable->symbols || !dtable->num_bits || !dtable->new_state_base) {
         BAD_ALLOC();
@@ -2322,9 +2375,9 @@ static void FSE_init_dtable_rle(FSE_dtable *const dtable, const u8 symb) {
 }
 
 static void FSE_free_dtable(FSE_dtable *const dtable) {
-    free(dtable->symbols);
-    free(dtable->num_bits);
-    free(dtable->new_state_base);
+    zstd_track_free(dtable->symbols);
+    zstd_track_free(dtable->num_bits);
+    zstd_track_free(dtable->new_state_base);
     memset(dtable, 0, sizeof(FSE_dtable));
 }
 /******* END FSE PRIMITIVES ***************************************************/
@@ -2342,13 +2395,17 @@ size_t zstd_safe_decompress(void *dst, size_t dst_len,
                             const void *src, size_t src_len) {
     pthread_mutex_lock(&g_zstd_safe_lock);
     jmp_buf jb;
+    g_zstd_allocation_count = 0;
+    g_zstd_track_allocations = 1;
     g_zstd_err_jmp = &jb;
     if (setjmp(jb) != 0) {
+        zstd_release_tracked_allocations();
         g_zstd_err_jmp = NULL;
         pthread_mutex_unlock(&g_zstd_safe_lock);
         return (size_t)-1;
     }
     size_t r = ZSTD_decompress(dst, dst_len, src, src_len);
+    zstd_release_tracked_allocations();
     g_zstd_err_jmp = NULL;
     pthread_mutex_unlock(&g_zstd_safe_lock);
     return r;
