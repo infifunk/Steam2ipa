@@ -132,11 +132,11 @@ struct PerformanceScreen: View {
                         Text(telemetry.formattedSpeed()).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
                     }
                     HStack(alignment: .bottom, spacing: 3) {
-                        ForEach(Array(telemetry.history.enumerated()), id: \.offset) { _, speed in
+                        ForEach(Array(telemetry.history.enumerated()), id: \.offset) { sample in
                             RoundedRectangle(cornerRadius: 2)
                                 .fill(Color.accentColor.opacity(0.8))
                                 .frame(maxWidth: .infinity)
-                                .frame(height: max(3, min(42, CGFloat(speed / max(telemetry.history.max() ?? 1, 1)) * 42)))
+                                .frame(height: max(3, min(42, CGFloat(sample.element / max(telemetry.history.max() ?? 1, 1)) * 42)))
                         }
                     }
                     .frame(height: 44, alignment: .bottom)
