@@ -193,7 +193,7 @@ enum SteamLANPeer {
 
     /// The msg_type in a discovery-format packet's header, or nil.
     static func packetType(_ bytes: [UInt8]) -> UInt64? {
-        guard bytes.count >= 12, Array(bytes[0..<8]) == discoveryMagic else { return nil }
+        guard bytes.count >= 12, bytes.count <= SteamVaultPerformanceBudget.networkResponseLimitBytes, Array(bytes[0..<8]) == discoveryMagic else { return nil }
         let headerLength = Int(read32(bytes, 8))
         guard headerLength >= 0, 12 + headerLength <= bytes.count else { return nil }
         var type: UInt64 = 0
@@ -391,10 +391,15 @@ enum SteamLANPeer {
         while let tag = try decoder.readTag() {
             switch (tag.fieldNumber, tag.wireType) {
             case (1, .varint): server.port = UInt16(truncatingIfNeeded: try decoder.readVarint())
-            case (2, .varint): server.depots.insert(UInt32(truncatingIfNeeded: try decoder.readVarint()))
+            case (2, .varint):
+                guard server.depots.count < 4_096 else { throw SteamError.protobufError("Peer server advertised too many depots.") }
+                server.depots.insert(UInt32(truncatingIfNeeded: try decoder.readVarint()))
             case (2, .lengthDelimited):   // packed repeated uint32
                 var packed = ProtobufDecoder(try decoder.readBytes())
-                while !packed.isAtEnd { server.depots.insert(UInt32(truncatingIfNeeded: try packed.readVarint())) }
+                while !packed.isAtEnd {
+                    guard server.depots.count < 4_096 else { throw SteamError.protobufError("Peer server advertised too many depots.") }
+                    server.depots.insert(UInt32(truncatingIfNeeded: try packed.readVarint()))
+                }
             case (3, .varint): server.accessToken = try decoder.readVarint()
             case (3, .fixed64): server.accessToken = try decoder.readFixed64()
             default: try decoder.skip(wireType: tag.wireType)
@@ -420,10 +425,15 @@ enum SteamLANPeer {
         var decoder = ProtobufDecoder(data)
         while let tag = try decoder.readTag() {
             switch (tag.fieldNumber, tag.wireType) {
-            case (1, .varint): apps.insert(UInt32(truncatingIfNeeded: try decoder.readVarint()))
+            case (1, .varint):
+                guard apps.count < 4_096 else { throw SteamError.protobufError("Peer PC advertised too many apps.") }
+                apps.insert(UInt32(truncatingIfNeeded: try decoder.readVarint()))
             case (1, .lengthDelimited):
                 var packed = ProtobufDecoder(try decoder.readBytes())
-                while !packed.isAtEnd { apps.insert(UInt32(truncatingIfNeeded: try packed.readVarint())) }
+                while !packed.isAtEnd {
+                    guard apps.count < 4_096 else { throw SteamError.protobufError("Peer PC advertised too many apps.") }
+                    apps.insert(UInt32(truncatingIfNeeded: try packed.readVarint()))
+                }
             case (2, .lengthDelimited): ip = try decoder.readString()
             default: try decoder.skip(wireType: tag.wireType)
             }
