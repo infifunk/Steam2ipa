@@ -28,8 +28,12 @@ enum SteamVaultPerformanceBudget {
 
     /// Shared I/O working-buffer size, scaled conservatively with the selected budget.
     static var ioBufferBytes: Int {
-        let fraction = Double(selectedBytes) / Double(max(maximumBytes, 1))
-        return Int(64 * 1024 + 192 * 1024 * min(max(fraction, 0), 1))
+        let denominator = Swift.max(maximumBytes, UInt64(1))
+        let fraction = Double(selectedBytes) / Double(denominator)
+        let boundedFraction = Swift.min(Swift.max(fraction, 0.0), 1.0)
+        let baseBufferBytes = 64 * 1024
+        let scalableBufferBytes = Int(192 * 1024 * boundedFraction)
+        return baseBufferBytes + scalableBufferBytes
     }
 
     /// Thermal pressure reduces parallel work even when the configured
@@ -55,23 +59,39 @@ enum SteamVaultPerformanceBudget {
     /// Maximum in-memory response size for control-plane network requests.
     /// Large game payloads use streaming-to-disk paths instead.
     static var networkResponseLimitBytes: Int {
-        Int(min(16 * 1024 * 1024, max(1 * 1024 * 1024, selectedBytes / 64)))
+        let scaledLimit = selectedBytes / 64
+        let minimumLimit: UInt64 = 1 * 1024 * 1024
+        let maximumLimit: UInt64 = 16 * 1024 * 1024
+        let boundedLimit = Swift.min(maximumLimit, Swift.max(minimumLimit, scaledLimit))
+        return Int(boundedLimit)
     }
 
     /// Per-operation decompression output cap. Keeps hostile size fields from
     /// allocating a large output buffer in one operation.
     static var decompressionOutputLimitBytes: Int {
-        Int(min(256 * 1024 * 1024, max(16 * 1024 * 1024, selectedBytes / 8)))
+        let scaledLimit = selectedBytes / 8
+        let minimumLimit: UInt64 = 16 * 1024 * 1024
+        let maximumLimit: UInt64 = 256 * 1024 * 1024
+        let boundedLimit = Swift.min(maximumLimit, Swift.max(minimumLimit, scaledLimit))
+        return Int(boundedLimit)
     }
 
     /// Input bound for local Steam KeyValues metadata parsing.
     static var metadataInputLimitBytes: Int {
-        Int(min(4 * 1024 * 1024, max(1 * 1024 * 1024, selectedBytes / 256)))
+        let scaledLimit = selectedBytes / 256
+        let minimumLimit: UInt64 = 1 * 1024 * 1024
+        let maximumLimit: UInt64 = 4 * 1024 * 1024
+        let boundedLimit = Swift.min(maximumLimit, Swift.max(minimumLimit, scaledLimit))
+        return Int(boundedLimit)
     }
 
     /// Maximum compressed depot-manifest and content response held in memory.
     static var manifestPayloadLimitBytes: Int {
-        Int(min(64 * 1024 * 1024, max(8 * 1024 * 1024, selectedBytes / 16)))
+        let scaledLimit = selectedBytes / 16
+        let minimumLimit: UInt64 = 8 * 1024 * 1024
+        let maximumLimit: UInt64 = 64 * 1024 * 1024
+        let boundedLimit = Swift.min(maximumLimit, Swift.max(minimumLimit, scaledLimit))
+        return Int(boundedLimit)
     }
 
     /// Export stops before using the entire configured working-memory budget.
