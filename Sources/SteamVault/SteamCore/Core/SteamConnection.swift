@@ -163,6 +163,14 @@ actor SteamConnection {
         switch result {
         case .success(let message):
             switch message {
+            case .data(let data):
+                guard data.count <= SteamVaultPerformanceBudget.networkResponseLimitBytes else {
+                    SteamLog.event(code: "NET-004", severity: .error, message: "Steam WebSocket frame exceeded the configured response limit", details: "bytes=\(data.count)")
+                    handleDisconnect(task: task, error: SteamError.connectionFailed("Steam sent an oversized protocol message."))
+                    return
+                }
+                messageHandler?(data)
+            switch message {
             case .data(let data): messageHandler?(data)
             case .string(let text): SteamLog.trace("unexpected text frame (\(text.utf8.count) bytes)")
             @unknown default: break
