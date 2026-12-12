@@ -236,8 +236,8 @@ enum SteamLANPeer {
             switch tag.fieldNumber {
             case 4: status.hostname = (try? fields.readString()) ?? ""
             case 20:
-                if status.addresses.count < 32, let address = try? fields.readString(), address.utf8.count <= 256 { status.addresses.append(address) }
-                else if (try? fields.skip(wireType: tag.wireType)) == nil { return nil }
+                guard let address = try? fields.readString() else { return nil }
+                if status.addresses.count < 32, address.utf8.count <= 256 { status.addresses.append(address) }
             case 9:
                 guard let user = try? fields.readBytes() else { return status }
                 var u = ProtobufDecoder(user)
