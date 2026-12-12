@@ -192,6 +192,9 @@ actor SteamConnection {
         guard let task = webSocketTask, task.state == .running else {
             throw SteamError.disconnected
         }
+        guard data.count <= SteamVaultPerformanceBudget.networkResponseLimitBytes else {
+            throw SteamError.connectionFailed("Steam protocol message exceeds the configured memory limit.")
+        }
         try await task.send(.data(data))
     }
 
