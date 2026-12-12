@@ -25,7 +25,7 @@ enum SteamVaultZipError: LocalizedError {
         case .insufficientStorage: return "Not enough free storage to safely create this ZIP. Free up space and try again."
         case .unreadableFile(let name): return "Couldn't read \(name) while creating the ZIP."
         case .verificationFailed(let name): return "ZIP verification failed for \(name). The archive will not be exported."
-        case .memoryLimitExceeded(let bytes): return "Export paused because SteamVault reached its 3.5 GiB memory safety limit (\(bytes / 1_048_576) MiB). Retry after closing other apps."
+        case .memoryLimitExceeded(let bytes): return "Export paused because SteamVault reached its configured Performance memory safety limit (\(bytes / 1_048_576) MiB). Retry after closing other apps."
         }
     }
 }
@@ -35,8 +35,8 @@ enum SteamVaultZipError: LocalizedError {
 enum SteamVaultZip {
     // Keep transient ZIP buffers small. The exporter is disk-backed and must not
     // scale its resident memory with the size of the game folder.
-    private static let chunkSize = 256 * 1024
-    private static let memorySafetyLimit: UInt64 = 3_758_096_384 // 3.5 GiB physical memory footprint
+    private static var chunkSize: Int { SteamVaultPerformanceBudget.ioBufferBytes }
+    private static var memorySafetyLimit: UInt64 { SteamVaultPerformanceBudget.exportFootprintLimit }
     private static let memoryLogInterval: UInt64 = 64 * 1024 * 1024
 
     private struct Entry: Codable {
