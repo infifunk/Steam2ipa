@@ -1358,7 +1358,7 @@ final class DepotDownloader {
             guard let url = URL(string: "https://api.steampowered.com/IContentServerDirectoryService/GetServersForSteamPipe/v1/?cell_id=\(session.cellID)&max_servers=20") else {
                 throw SteamError.chunkDownloadFailed("Bad content directory URL")
             }
-            let (data, response) = try await Self.http.data(from: url)
+            let (data, response) = try await SteamVaultBoundedNetwork.data(from: url, limit: SteamVaultPerformanceBudget.networkResponseLimitBytes)
             guard data.count <= SteamVaultPerformanceBudget.networkResponseLimitBytes else {
                 throw SteamError.chunkDownloadFailed("Steam content directory response exceeded the configured network limit.")
             }
