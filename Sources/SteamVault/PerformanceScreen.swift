@@ -190,7 +190,7 @@ struct PerformanceScreen: View {
                 LabeledContent("Metadata input limit", value: SteamVaultPerformanceBudget.formatted(UInt64(SteamVaultPerformanceBudget.metadataInputLimitBytes)))
                 LabeledContent("Decompression output limit", value: SteamVaultPerformanceBudget.formatted(UInt64(SteamVaultPerformanceBudget.decompressionOutputLimitBytes)))
                 LabeledContent("ZIP export footprint limit", value: SteamVaultPerformanceBudget.formatted(SteamVaultPerformanceBudget.exportFootprintLimit))
-                Text("These limits are read by the download, hashing, ZIP export, and archive verification code. They are conservative working limits; iOS still controls the app's actual memory allowance.")
+                Text("These limits are read by Steam networking, metadata parsing, depot downloads, decompression, hashing, ZIP export, and archive verification. They are conservative working limits; iOS still controls the app's actual memory allowance.")
                     .font(.footnote).foregroundStyle(.secondary)
             }
 
