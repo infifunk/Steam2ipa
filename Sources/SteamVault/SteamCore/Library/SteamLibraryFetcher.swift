@@ -332,6 +332,7 @@ class SteamLibraryFetcher {
                 let picsResponse = try CMsgClientPICSProductInfoResponse.deserialize(from: response.body)
                 for pkg in picsResponse.packages {
                     allAppIDs.formUnion(VDFParser.parsePackageAppIDs(from: pkg.buffer))
+                    guard allAppIDs.count <= 200_000 else { throw SteamError.protobufError("Steam library contains too many app IDs.") }
                 }
             }
         }
@@ -368,6 +369,7 @@ class SteamLibraryFetcher {
                 let picsResponse = try CMsgClientPICSProductInfoResponse.deserialize(from: response.body)
                 for app in picsResponse.apps {
                     if let info = SteamAppInfo.parse(appID: app.appid, from: app.buffer) {
+                        guard allApps.count < 200_000 else { throw SteamError.protobufError("Steam library contains too many app records.") }
                         allApps.append(info)
                     }
                 }
