@@ -170,8 +170,6 @@ actor SteamConnection {
                     return
                 }
                 messageHandler?(data)
-            switch message {
-            case .data(let data): messageHandler?(data)
             case .string(let text): SteamLog.trace("unexpected text frame (\(text.utf8.count) bytes)")
             @unknown default: break
             }
