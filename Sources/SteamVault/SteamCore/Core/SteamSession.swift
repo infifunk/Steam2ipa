@@ -49,6 +49,7 @@ class SteamSession {
         var continuation: CheckedContinuation<[SteamMessageCodec.IncomingMessage], Error>
     }
     private var pendingPICSJobs: [UInt64: PICSAccumulator] = [:]
+    private var multiMessageDepth = 0
     private let licenseListBox = LicenseListBox()
 
     /// SteamID used for pre-logon messages.
@@ -742,6 +743,12 @@ class SteamSession {
     }
 
     private func handleMultiMessage(_ message: SteamMessageCodec.IncomingMessage) {
+        guard multiMessageDepth < 8, message.body.count <= SteamVaultPerformanceBudget.networkResponseLimitBytes else {
+            SteamLog.trace("Rejected oversized or deeply nested Steam multi-message")
+            return
+        }
+        multiMessageDepth += 1
+        defer { multiMessageDepth -= 1 }
         do {
             let multi = try CMsgMulti.deserialize(from: message.body)
             var payload = multi.messageBody
