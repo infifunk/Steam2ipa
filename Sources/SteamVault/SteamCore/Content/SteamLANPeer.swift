@@ -207,6 +207,7 @@ enum SteamLANPeer {
 
     /// The status a Steam client answers with (ERemoteClientBroadcastMsg 1), or nil.
     static func parseStatus(_ packet: Data) -> SteamLANPeerStatus? {
+        guard packet.count <= SteamVaultPerformanceBudget.networkResponseLimitBytes else { return nil }
         let bytes = [UInt8](packet)
         guard bytes.count >= 16, Array(bytes[0..<8]) == discoveryMagic else { return nil }
         let headerLength = Int(read32(bytes, 8))
@@ -234,12 +235,14 @@ enum SteamLANPeer {
         while let tag = try? fields.readTag() {
             switch tag.fieldNumber {
             case 4: status.hostname = (try? fields.readString()) ?? ""
-            case 20: if let address = try? fields.readString() { status.addresses.append(address) }
+            case 20:
+                if status.addresses.count < 32, let address = try? fields.readString(), address.utf8.count <= 256 { status.addresses.append(address) }
+                else if (try? fields.skip(wireType: tag.wireType)) == nil { return nil }
             case 9:
                 guard let user = try? fields.readBytes() else { return status }
                 var u = ProtobufDecoder(user)
                 while let t = try? u.readTag() {
-                    if t.fieldNumber == 1, t.wireType == .fixed64, let id = try? u.readFixed64() { status.users.append(id) }
+                    if t.fieldNumber == 1, t.wireType == .fixed64, status.users.count < 256, let id = try? u.readFixed64() { status.users.append(id) }
                     else if (try? u.skip(wireType: t.wireType)) == nil { break }
                 }
             default: guard (try? fields.skip(wireType: tag.wireType)) != nil else { return status }
@@ -382,6 +385,7 @@ enum SteamLANPeer {
     /// CContentServerDirectory_RequestPeerContentServer_Response. A port of 0
     /// or no token means Steam did not open the PC's content server.
     static func parsePeerServerResponse(_ data: Data) throws -> PeerServer {
+        guard data.count <= SteamVaultPerformanceBudget.networkResponseLimitBytes else { throw SteamError.protobufError("Peer server response exceeded the configured limit.") }
         var server = PeerServer()
         var decoder = ProtobufDecoder(data)
         while let tag = try decoder.readTag() {
@@ -411,6 +415,7 @@ enum SteamLANPeer {
     /// CContentServerDirectory_GetPeerContentInfo_Response: the apps the PC
     /// serves and its public IP.
     static func parsePeerContentInfo(_ data: Data) throws -> (apps: Set<UInt32>, publicIP: String) {
+        guard data.count <= SteamVaultPerformanceBudget.networkResponseLimitBytes else { throw SteamError.protobufError("Peer content response exceeded the configured limit.") }
         var apps = Set<UInt32>(), ip = ""
         var decoder = ProtobufDecoder(data)
         while let tag = try decoder.readTag() {
@@ -474,6 +479,7 @@ enum SteamLANPeer {
 
     /// CRemoteClient_GetRecentClients_Response.
     static func parseRecentClients(_ data: Data) throws -> [RecentClient] {
+        guard data.count <= SteamVaultPerformanceBudget.networkResponseLimitBytes else { throw SteamError.protobufError("Recent clients response exceeded the configured limit.") }
         var clients: [RecentClient] = []
         var decoder = ProtobufDecoder(data)
         while let tag = try decoder.readTag() {
@@ -494,6 +500,7 @@ enum SteamLANPeer {
                 default: try c.skip(wireType: t.wireType)
                 }
             }
+            guard clients.count < 256 else { throw SteamError.protobufError("Too many recent Steam clients.") }
             clients.append(client)
         }
         return clients
@@ -534,6 +541,7 @@ enum SteamLANPeer {
 
     /// The body of a k_EMsgClientPeerChunkResponse (after the frame and the message header).
     static func parseChunkResponse(_ body: Data) throws -> ChunkResponse {
+        guard body.count <= ContentDecryptor.maximumChunkBytes + 64 * 1024 else { throw SteamError.protobufError("Peer chunk response exceeded the configured limit.") }
         var response = ChunkResponse()
         var decoder = ProtobufDecoder(body)
         while let tag = try decoder.readTag() {
