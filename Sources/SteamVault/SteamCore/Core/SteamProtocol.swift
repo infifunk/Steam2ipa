@@ -9,6 +9,29 @@
 
 import Foundation
 
+// MARK: - Bounded network reads
+
+/// Reads small control-plane responses incrementally so a server cannot make
+/// URLSession accumulate an unbounded Data value before our size check runs.
+enum SteamVaultBoundedNetwork {
+    static func data(for request: URLRequest, limit: Int) async throws -> (Data, URLResponse) {
+        let (bytes, response) = try await URLSession.shared.bytes(for: request)
+        var data = Data()
+        data.reserveCapacity(min(max(0, limit), 64 * 1024))
+        for try await byte in bytes {
+            guard data.count < limit else { throw URLError(.dataLengthExceedsMaximum) }
+            data.append(byte)
+        }
+        return (data, response)
+    }
+
+    static func data(from url: URL, limit: Int) async throws -> (Data, URLResponse) {
+        var request = URLRequest(url: url)
+        request.cachePolicy = .reloadIgnoringLocalAndRemoteCacheData
+        return try await data(for: request, limit: limit)
+    }
+}
+
 // MARK: - Connection state
 
 enum SteamConnectionState: String, Sendable {
