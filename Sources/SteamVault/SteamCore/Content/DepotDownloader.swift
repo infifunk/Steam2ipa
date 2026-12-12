@@ -1042,7 +1042,7 @@ final class DepotDownloader {
 
     private nonisolated static func download(_ urlString: String) async throws -> Data {
         guard let url = URL(string: urlString) else { throw SteamError.chunkDownloadFailed("Invalid content URL.") }
-        let (data, response) = try await http.data(from: url)
+        let (data, response) = try await SteamVaultBoundedNetwork.data(from: url, limit: SteamVaultPerformanceBudget.manifestPayloadLimitBytes)
         guard data.count <= SteamVaultPerformanceBudget.manifestPayloadLimitBytes else {
             throw SteamError.chunkDownloadFailed("Steam content response exceeded the configured payload limit.")
         }
