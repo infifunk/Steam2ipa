@@ -20,7 +20,7 @@ enum SteamVaultExportHistory {
     private static let key = "steamvault.export.history.v1"
 
     static func load() -> [SteamVaultExportRecord] {
-        guard let data = UserDefaults.standard.data(forKey: key),
+        guard let data = UserDefaults.standard.data(forKey: key), data.count <= 64 * 1024,
               let records = try? JSONDecoder().decode([SteamVaultExportRecord].self, from: data) else { return [] }
         return records
     }
