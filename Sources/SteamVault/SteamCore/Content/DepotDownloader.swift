@@ -1043,6 +1043,9 @@ final class DepotDownloader {
     private nonisolated static func download(_ urlString: String) async throws -> Data {
         guard let url = URL(string: urlString) else { throw SteamError.chunkDownloadFailed("Invalid content URL.") }
         let (data, response) = try await http.data(from: url)
+        guard data.count <= SteamVaultPerformanceBudget.manifestPayloadLimitBytes else {
+            throw SteamError.chunkDownloadFailed("Steam content response exceeded the configured payload limit.")
+        }
         guard let status = (response as? HTTPURLResponse)?.statusCode, (200...299).contains(status) else {
             throw SteamError.contentHTTP((response as? HTTPURLResponse)?.statusCode ?? 0)
         }
@@ -1079,7 +1082,10 @@ final class DepotDownloader {
             let parseStarted = Date()
             let depotCache = depotCache
             let manifest = await Task.detached(priority: .userInitiated) { () -> DepotManifest? in
-                guard let cached = try? Data(contentsOf: cacheFile),
+                guard let attributes = try? FileManager.default.attributesOfItem(atPath: cacheFile.path),
+                      let size = attributes[.size] as? NSNumber,
+                      size.intValue <= SteamVaultPerformanceBudget.manifestPayloadLimitBytes,
+                      let cached = try? Data(contentsOf: cacheFile),
                       let manifest = try? DepotManifest.parse(depotID: depotID, manifestGID: manifestGID, data: cached, depotKey: key),
                       !manifest.files.isEmpty else { return nil }
                 Self.keepForValve(manifest, payload: cached, depotID: depotID, manifestGID: manifestGID, depotCache: depotCache)
@@ -1222,7 +1228,7 @@ final class DepotDownloader {
         let nameLen = u16(26), extraLen = u16(28)
         let start = 30 + nameLen + extraLen
         guard start + compSize <= data.count, method == 0 || method == 8,
-              uncompSize <= ContentDecryptor.maximumChunkBytes * 4 else {
+              uncompSize <= ContentDecryptor.maximumChunkBytes else {
             throw SteamError.manifestFetchFailed("Bad zip entry (method \(method))")
         }
         let entry = data.subdata(in: start..<(start + compSize))
@@ -1230,6 +1236,9 @@ final class DepotDownloader {
 
         // Zip stores raw deflate — inflate with zlib, negative windowBits
         var strm = z_stream()
+        guard uncompSize > 0, uncompSize <= ContentDecryptor.maximumChunkBytes else {
+            throw SteamError.decompressionFailed
+        }
         let cap = max(uncompSize, 1024)
         var out = Data(count: cap)
         var n = -1
