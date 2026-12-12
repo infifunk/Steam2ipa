@@ -87,7 +87,7 @@ private final class SteamVaultUpdateModel: ObservableObject {
             request.cachePolicy = .reloadIgnoringLocalAndRemoteCacheData
             request.setValue("application/json", forHTTPHeaderField: "Accept")
             request.setValue("SteamVault iOS updater", forHTTPHeaderField: "User-Agent")
-            let (data, response) = try await URLSession.shared.data(for: request)
+            let (data, response) = try await SteamVaultBoundedNetwork.data(for: request, limit: SteamVaultPerformanceBudget.networkResponseLimitBytes)
             guard data.count <= SteamVaultPerformanceBudget.networkResponseLimitBytes else {
                 throw UpdateError.invalidFeed
             }
