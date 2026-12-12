@@ -17,7 +17,7 @@
 int lzma_shim_decode(const uint8_t *props, size_t props_size,
                      const uint8_t *in, size_t in_size,
                      uint8_t *out, size_t out_size,
-                     size_t *out_produced);
+                     uint64_t memory_limit, size_t *out_produced);
 
 #include "zstd_edu.h"
 #include "chunk_zip.h"
