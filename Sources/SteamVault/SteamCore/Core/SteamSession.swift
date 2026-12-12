@@ -45,6 +45,7 @@ class SteamSession {
 
     private struct PICSAccumulator {
         var messages: [SteamMessageCodec.IncomingMessage]
+        var totalBytes: Int
         var continuation: CheckedContinuation<[SteamMessageCodec.IncomingMessage], Error>
     }
     private var pendingPICSJobs: [UInt64: PICSAccumulator] = [:]
@@ -513,7 +514,11 @@ class SteamSession {
         )
 
         return try await withCheckedThrowingContinuation { continuation in
-            pendingPICSJobs[jobID] = PICSAccumulator(messages: [], continuation: continuation)
+            guard pendingPICSJobs.count < 16 else {
+                continuation.resume(throwing: SteamError.connectionFailed("Too many Steam library requests are already in progress."))
+                return
+            }
+            pendingPICSJobs[jobID] = PICSAccumulator(messages: [], totalBytes: 0, continuation: continuation)
 
             Task {
                 do {
@@ -675,7 +680,14 @@ class SteamSession {
         if message.rawEMsg == EMsg.clientPICSProductInfoResponse.rawValue,
            message.header.jobidTarget != UInt64.max,
            var acc = pendingPICSJobs[message.header.jobidTarget] {
+            let (nextBytes, overflow) = acc.totalBytes.addingReportingOverflow(message.body.count)
+            guard !overflow, acc.messages.count < 256, nextBytes <= Int(SteamVaultPerformanceBudget.selectedBytes / 2) else {
+                pendingPICSJobs.removeValue(forKey: message.header.jobidTarget)
+                acc.continuation.resume(throwing: SteamError.connectionFailed("Steam library response exceeded the configured memory budget."))
+                return
+            }
             acc.messages.append(message)
+            acc.totalBytes = nextBytes
             let pending = (try? CMsgClientPICSProductInfoResponse.deserialize(from: message.body))?.pendingResponseCount ?? 0
             if pending == 0 {
                 pendingPICSJobs.removeValue(forKey: message.header.jobidTarget)
