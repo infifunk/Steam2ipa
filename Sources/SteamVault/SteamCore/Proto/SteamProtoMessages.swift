@@ -647,6 +647,7 @@ struct CMsgClientLicenseList {
                     default: try subDecoder.skip(wireType: subTag.wireType)
                     }
                 }
+                guard msg.licenses.count < 100_000 else { throw SteamError.protobufError("Too many Steam licenses in response.") }
                 msg.licenses.append(license)
             default: try decoder.skip(wireType: tag.wireType)
             }
@@ -733,6 +734,8 @@ struct CMsgClientPICSProductInfoResponse {
                     default: try subDecoder.skip(wireType: subTag.wireType)
                     }
                 }
+                guard msg.apps.count < 100_000 else { throw SteamError.protobufError("Too many app records in Steam response.") }
+                guard app.buffer.count <= SteamVaultPerformanceBudget.metadataInputLimitBytes else { throw SteamError.protobufError("Steam app metadata exceeded the configured limit.") }
                 msg.apps.append(app)
             case 2: msg.unknownApps.append(UInt32(truncatingIfNeeded: try decoder.readVarint()))
             case 3:
@@ -747,6 +750,8 @@ struct CMsgClientPICSProductInfoResponse {
                     default: try subDecoder.skip(wireType: subTag.wireType)
                     }
                 }
+                guard msg.packages.count < 100_000 else { throw SteamError.protobufError("Too many package records in Steam response.") }
+                guard pkg.buffer.count <= SteamVaultPerformanceBudget.metadataInputLimitBytes else { throw SteamError.protobufError("Steam package metadata exceeded the configured limit.") }
                 msg.packages.append(pkg)
             case 4: msg.unknownPackages.append(UInt32(truncatingIfNeeded: try decoder.readVarint()))
             case 6: msg.pendingResponseCount = Int32(truncatingIfNeeded: try decoder.readVarint())
@@ -905,8 +910,11 @@ struct CMsgClientPICSAccessTokenResponse {
                     default: try sub.skip(wireType: st.wireType)
                     }
                 }
+                guard msg.packageAccessTokens.count < 100_000 else { throw SteamError.protobufError("Too many package access tokens.") }
                 msg.packageAccessTokens.append(token)
-            case 2: msg.packageAccessTokensDenied.append(UInt32(truncatingIfNeeded: try decoder.readVarint()))
+            case 2:
+                guard msg.packageAccessTokensDenied.count < 100_000 else { throw SteamError.protobufError("Too many denied package tokens.") }
+                msg.packageAccessTokensDenied.append(UInt32(truncatingIfNeeded: try decoder.readVarint()))
             case 3:
                 let subData = try decoder.readBytes()
                 var sub = ProtobufDecoder(subData)
@@ -918,8 +926,11 @@ struct CMsgClientPICSAccessTokenResponse {
                     default: try sub.skip(wireType: st.wireType)
                     }
                 }
+                guard msg.appAccessTokens.count < 100_000 else { throw SteamError.protobufError("Too many app access tokens.") }
                 msg.appAccessTokens.append(token)
-            case 4: msg.appAccessTokensDenied.append(UInt32(truncatingIfNeeded: try decoder.readVarint()))
+            case 4:
+                guard msg.appAccessTokensDenied.count < 100_000 else { throw SteamError.protobufError("Too many denied app tokens.") }
+                msg.appAccessTokensDenied.append(UInt32(truncatingIfNeeded: try decoder.readVarint()))
             default: try decoder.skip(wireType: tag.wireType)
             }
         }
