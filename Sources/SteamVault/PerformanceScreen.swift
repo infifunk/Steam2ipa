@@ -26,6 +26,26 @@ enum SteamVaultPerformanceBudget {
         return min(max(physicalMemoryBytes / 4, minimumBytes), maximumBytes)
     }
 
+    /// Shared I/O working-buffer size, scaled conservatively with the selected budget.
+    static var ioBufferBytes: Int {
+        let fraction = Double(selectedBytes) / Double(max(maximumBytes, 1))
+        return Int(64 * 1024 + 192 * 1024 * min(max(fraction, 0), 1))
+    }
+
+    /// Concurrent chunk requests are bounded by the selected memory budget.
+    static var downloadConcurrency: Int {
+        min(8, max(1, Int(selectedBytes / (512 * 1024 * 1024))))
+    }
+
+    static var verificationConcurrency: Int {
+        min(4, max(1, Int(selectedBytes / (768 * 1024 * 1024))))
+    }
+
+    /// Export stops before using the entire configured working-memory budget.
+    static var exportFootprintLimit: UInt64 {
+        selectedBytes > 0 ? selectedBytes * 3 / 4 : minimumBytes / 2
+    }
+
     static var selectedBytes: UInt64 {
         let stored = UserDefaults.standard.object(forKey: preferenceKey) as? NSNumber
         let requested = stored.map { max(0, $0.uint64Value) } ?? recommendedBytes
