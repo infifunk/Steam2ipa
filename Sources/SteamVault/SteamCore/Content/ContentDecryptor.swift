@@ -214,7 +214,8 @@ struct ContentDecryptor {
     private static func decompressLZMA(_ data: Data, expectedSize: Int) -> Data? {
         let limit = maximumChunkBytes
         guard expectedSize <= 0 || expectedSize <= limit else { return nil }
-        let estimatedSize = expectedSize > 0 ? expectedSize : min(limit, data.count.multipliedReportingOverflow(by: 10).partialValue)
+        let estimate = data.count.multipliedReportingOverflow(by: 10)
+        let estimatedSize = expectedSize > 0 ? expectedSize : (estimate.overflow ? limit : min(limit, estimate.partialValue))
         let outputSize = min(limit, estimatedSize)
         guard outputSize > 0 else { return nil }
         var outputBuffer = Data(count: outputSize)
