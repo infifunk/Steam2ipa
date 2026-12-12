@@ -97,6 +97,10 @@ actor CMServerList {
 
         let (data, response) = try await URLSession.shared.data(from: url)
 
+        guard data.count <= SteamVaultPerformanceBudget.networkResponseLimitBytes else {
+            throw SteamError.connectionFailed("Steam CM directory response was too large.")
+        }
+
         guard let httpResponse = response as? HTTPURLResponse,
               httpResponse.statusCode == 200 else {
             if let cached = loadCachedServers(), !cached.isEmpty {
