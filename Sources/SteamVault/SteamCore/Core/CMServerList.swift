@@ -118,6 +118,7 @@ actor CMServerList {
         }
 
         // Each entry has an "endpoint" field: "hostname:port"
+        let servers = serverList.prefix(4_096).compactMap { entry -> CMServer? in
         let servers = serverList.compactMap { entry -> CMServer? in
             guard let endpoint = entry["endpoint"] as? String else { return nil }
             let parts = endpoint.split(separator: ":")
