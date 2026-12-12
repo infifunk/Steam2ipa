@@ -393,6 +393,7 @@ enum VDFParser {
     /// decimal text, so the same app-info code reads both. Bounded: 16 levels,
     /// 65536 entries; a malformed blob yields what was read before it.
     static func parseBinaryVDF(from data: Data) -> [String: Any] {
+        guard data.count <= SteamVaultPerformanceBudget.metadataInputLimitBytes else { return [:] }
         let bytes = [UInt8](data)
         var i = 0, entries = 0
         func string() -> String? {
