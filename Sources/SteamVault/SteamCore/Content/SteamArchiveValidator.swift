@@ -104,7 +104,7 @@ enum SteamArchiveReader {
             guard record.count == 56, u32(record,0) == 0x06064b50 else { throw SteamArchiveValidationError.malformed("ZIP64 end record invalid") }
             count = u64(record,32); cdSize = u64(record,40); cdOffset = u64(record,48)
         }
-        guard count <= 200_000, cdOffset <= length, cdSize <= length - cdOffset, cdSize <= 32 * 1024 * 1024 else {
+        guard count <= 200_000, cdOffset <= length, cdSize <= length - cdOffset, cdSize <= min(32 * 1024 * 1024, Int(SteamVaultPerformanceBudget.selectedBytes / 32)) else {
             throw SteamArchiveValidationError.malformed("central directory exceeds safe limits")
         }
         try h.seek(toOffset: cdOffset)
