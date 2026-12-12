@@ -1466,6 +1466,13 @@ final class DepotDownloader {
                 until = now.addingTimeInterval(3600)
             }
             if answer.eresult != 1 { SteamLog.trace("content authorization eresult=\(answer.eresult)") }
+            if cdnAuthTokens.count >= 512 {
+                let now = Date()
+                cdnAuthTokens = cdnAuthTokens.filter { $0.value.until > now }
+                if cdnAuthTokens.count >= 512, let oldest = cdnAuthTokens.min(by: { $0.value.until < $1.value.until })?.key {
+                    cdnAuthTokens.removeValue(forKey: oldest)
+                }
+            }
             cdnAuthTokens[cacheKey] = (fragment, until)
             return fragment
         } catch {
