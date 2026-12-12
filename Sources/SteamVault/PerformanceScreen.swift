@@ -32,13 +32,24 @@ enum SteamVaultPerformanceBudget {
         return Int(64 * 1024 + 192 * 1024 * min(max(fraction, 0), 1))
     }
 
-    /// Concurrent chunk requests are bounded by the selected memory budget.
+    /// Thermal pressure reduces parallel work even when the configured
+    /// memory budget would otherwise allow more concurrency.
+    private static var thermalConcurrencyFactor: Int {
+        switch ProcessInfo.processInfo.thermalState {
+        case .critical, .serious: return 1
+        case .fair: return 2
+        case .nominal: return 4
+        @unknown default: return 1
+        }
+    }
+
+    /// Concurrent chunk requests are bounded by both memory and thermal state.
     static var downloadConcurrency: Int {
-        min(8, max(1, Int(selectedBytes / (512 * 1024 * 1024))))
+        min(8, max(1, Int(selectedBytes / (512 * 1024 * 1024))), thermalConcurrencyFactor)
     }
 
     static var verificationConcurrency: Int {
-        min(4, max(1, Int(selectedBytes / (768 * 1024 * 1024))))
+        min(4, max(1, Int(selectedBytes / (768 * 1024 * 1024))), thermalConcurrencyFactor)
     }
 
     /// Per-operation decompression output cap. Keeps hostile size fields from
