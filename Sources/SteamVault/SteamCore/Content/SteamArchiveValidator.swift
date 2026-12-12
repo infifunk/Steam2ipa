@@ -183,7 +183,7 @@ enum SteamArchiveReader {
         defer { close(fd) }
         SteamLog.event(code: "ZIP-IO", message: "ZIP opened for depot verification",
             details: "archive=\(archive.lastPathComponent); descriptor=\(fd)")
-        let bufferSize = 1 << 20
+        let bufferSize = SteamVaultPerformanceBudget.ioBufferBytes
         var results = [Bool](repeating: false, count: chunks.count)
         for (index, chunk) in chunks.enumerated() {
             if index % 16 == 0 {
