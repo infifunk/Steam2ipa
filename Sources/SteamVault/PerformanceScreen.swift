@@ -104,7 +104,7 @@ extension Notification.Name {
 
 struct PerformanceScreen: View {
     @AppStorage(SteamVaultPerformanceBudget.preferenceKey) private var memoryBudgetBytes = 0.0
-    @State private var thermalState = ProcessInfo.processInfo.thermalState
+    @ObservedObject private var telemetry = SteamVaultTelemetry.shared
 
     private var physicalRAM: UInt64 { SteamVaultPerformanceBudget.physicalMemoryBytes }
     private var maximum: UInt64 { SteamVaultPerformanceBudget.maximumBytes }
@@ -118,65 +118,80 @@ struct PerformanceScreen: View {
 
     var body: some View {
         List {
+            Section("Live Device Monitor") {
+                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
+                    liveMetric("MEMORY", value: ByteCountFormatter.string(fromByteCount: Int64(clamping: telemetry.memoryBytes), countStyle: .memory), detail: "App physical footprint", icon: "memorychip")
+                    liveMetric("CPU", value: telemetry.cpuPercent.map { String(format: "%.1f%%", $0) } ?? "Sampling…", detail: "App process usage", icon: "cpu")
+                    liveMetric("HEAT", value: telemetry.thermalLabel, detail: "iOS thermal state", icon: "thermometer.medium", tint: telemetry.thermalColor)
+                    liveMetric("DOWNLOAD", value: telemetry.formattedSpeed(), detail: telemetry.transferActive ? "Live depot throughput" : "No active transfer", icon: "arrow.down.circle")
+                }
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack {
+                        Text("Download throughput · 60 seconds").font(.caption.weight(.semibold))
+                        Spacer()
+                        Text(telemetry.formattedSpeed()).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                    }
+                    HStack(alignment: .bottom, spacing: 3) {
+                        ForEach(Array(telemetry.history.enumerated()), id: \.offset) { _, speed in
+                            RoundedRectangle(cornerRadius: 2)
+                                .fill(Color.accentColor.opacity(0.8))
+                                .frame(maxWidth: .infinity)
+                                .frame(height: max(3, min(42, CGFloat(speed / max(telemetry.history.max() ?? 1, 1)) * 42)))
+                        }
+                    }
+                    .frame(height: 44, alignment: .bottom)
+                    .accessibilityLabel("Download throughput history")
+                }
+                Text("CPU and memory report SteamVault's own process. Heat is the system thermal-pressure state exposed by iOS, not a measured temperature. Download speed is calculated from actual cumulative depot bytes received.")
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
+
             Section {
                 VStack(alignment: .leading, spacing: 12) {
-                    Label("Device Memory", systemImage: "memorychip")
-                        .font(.headline)
+                    Label("Device Memory", systemImage: "memorychip").font(.headline)
                     HStack(alignment: .firstTextBaseline) {
-                        Text(SteamVaultPerformanceBudget.formatted(physicalRAM))
-                            .font(.largeTitle.bold()).monospacedDigit()
+                        Text(SteamVaultPerformanceBudget.formatted(physicalRAM)).font(.largeTitle.bold()).monospacedDigit()
                         Spacer()
                         Text("Physical RAM").font(.caption).foregroundStyle(.secondary)
                     }
                     HStack {
                         Label("Maximum SteamVault budget", systemImage: "slider.horizontal.3")
                         Spacer()
-                        Text(SteamVaultPerformanceBudget.formatted(maximum))
-                            .font(.subheadline.weight(.semibold)).monospacedDigit()
+                        Text(SteamVaultPerformanceBudget.formatted(maximum)).font(.subheadline.weight(.semibold)).monospacedDigit()
                     }
-                    Text("The maximum is 50% of detected physical RAM. The budget is an internal target for SteamVault's working memory, not an iOS memory entitlement or a guarantee that iOS will allow the full amount.")
+                    Text("The maximum is 50% of detected physical RAM. This is an internal working-memory target, not an iOS memory entitlement or a guarantee that iOS will allow the full amount.")
                         .font(.footnote).foregroundStyle(.secondary)
-                }
-                .padding(.vertical, 6)
+                }.padding(.vertical, 6)
             }
 
             Section("Memory Budget") {
                 if supported {
                     VStack(alignment: .leading, spacing: 14) {
                         HStack(alignment: .firstTextBaseline) {
-                            Text(SteamVaultPerformanceBudget.formatted(selected))
-                                .font(.title2.bold()).monospacedDigit()
+                            Text(SteamVaultPerformanceBudget.formatted(selected)).font(.title2.bold()).monospacedDigit()
                             Spacer()
-                            Text("1 GB – 50% RAM")
-                                .font(.caption).foregroundStyle(.secondary)
+                            Text("1 GB – 50% RAM").font(.caption).foregroundStyle(.secondary)
                         }
-                        Slider(
-                            value: Binding(
-                                get: { Double(selected) },
-                                set: { memoryBudgetBytes = $0; SteamVaultPerformanceBudget.setSelectedBytes(UInt64(max(0, $0))) }
-                            ),
-                            in: Double(minimum)...Double(maximum),
-                            step: 268_435_456
-                        )
+                        Slider(value: Binding(
+                            get: { Double(selected) },
+                            set: { memoryBudgetBytes = $0; SteamVaultPerformanceBudget.setSelectedBytes(UInt64(max(0, $0))) }
+                        ), in: Double(minimum)...Double(maximum), step: 268_435_456)
                         HStack {
                             Text(SteamVaultPerformanceBudget.formatted(minimum))
                             Spacer()
                             Text(SteamVaultPerformanceBudget.formatted(maximum))
-                        }
-                        .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                        }.font(.caption.monospacedDigit()).foregroundStyle(.secondary)
                         Button("Use Recommended Budget") {
                             let value = SteamVaultPerformanceBudget.recommendedBytes
                             memoryBudgetBytes = Double(value)
                             SteamVaultPerformanceBudget.setSelectedBytes(value)
-                        }
-                        .font(.subheadline.weight(.semibold))
+                        }.font(.subheadline.weight(.semibold))
                     }
-                    Text("Lower budgets make SteamVault process work more conservatively by limiting the memory available to buffers, caches, and concurrent operations. This can reduce resource pressure but may make downloads, verification, and ZIP operations slower.")
+                    Text("Lower budgets constrain SteamVault's buffers, caches, and concurrent operations. This can reduce resource pressure but may make downloads, verification, and ZIP operations slower.")
                         .font(.footnote).foregroundStyle(.secondary)
                 } else {
-                    Label("This device does not meet SteamVault's 1 GB minimum memory-budget requirement.", systemImage: "exclamationmark.triangle.fill")
-                        .foregroundStyle(.orange)
-                    Text("The detected device has less than 2 GB of physical RAM, so a 1 GB budget cannot fit within the 50% maximum. Full SteamVault workloads may not be supported.")
+                    Label("This device does not meet SteamVault's 1 GB minimum memory-budget requirement.", systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                    Text("A 1 GB budget cannot fit within the 50% maximum on a device with less than 2 GB physical RAM.")
                         .font(.footnote).foregroundStyle(.secondary)
                 }
             }
@@ -190,37 +205,27 @@ struct PerformanceScreen: View {
                 LabeledContent("Metadata input limit", value: SteamVaultPerformanceBudget.formatted(UInt64(SteamVaultPerformanceBudget.metadataInputLimitBytes)))
                 LabeledContent("Decompression output limit", value: SteamVaultPerformanceBudget.formatted(UInt64(SteamVaultPerformanceBudget.decompressionOutputLimitBytes)))
                 LabeledContent("ZIP export footprint limit", value: SteamVaultPerformanceBudget.formatted(SteamVaultPerformanceBudget.exportFootprintLimit))
-                Text("These limits are read by Steam networking, metadata parsing, depot downloads, decompression, hashing, ZIP export, and archive verification. They are conservative working limits; iOS still controls the app's actual memory allowance.")
-                    .font(.footnote).foregroundStyle(.secondary)
-            }
-
-            Section("System Status") {
-                LabeledContent("Thermal state", value: thermalDescription)
-                Text("iOS may still terminate an app that exceeds its actual process memory limit. SteamVault must respond to memory and thermal pressure independently of this configured budget.")
-                    .font(.footnote).foregroundStyle(.secondary)
             }
         }
-        .navigationTitle("Performance")
-        .navigationBarTitleDisplayMode(.inline)
-        .scrollContentBackground(.hidden)
-        .background(SteamVaultBackdrop())
+        .navigationTitle("Performance").navigationBarTitleDisplayMode(.inline)
+        .scrollContentBackground(.hidden).background(SteamVaultBackdrop())
         .onAppear {
             if supported {
                 let value = SteamVaultPerformanceBudget.selectedBytes
                 memoryBudgetBytes = Double(value)
                 SteamVaultPerformanceBudget.setSelectedBytes(value)
             }
-            thermalState = ProcessInfo.processInfo.thermalState
         }
     }
 
-    private var thermalDescription: String {
-        switch thermalState {
-        case .nominal: return "Normal"
-        case .fair: return "Fair"
-        case .serious: return "Serious"
-        case .critical: return "Critical"
-        @unknown default: return "Unknown"
+    private func liveMetric(_ title: String, value: String, detail: String, icon: String, tint: Color = .accentColor) -> some View {
+        VStack(alignment: .leading, spacing: 7) {
+            Label(title, systemImage: icon).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+            Text(value).font(.title3.bold()).monospacedDigit().foregroundStyle(tint).lineLimit(1).minimumScaleFactor(0.75)
+            Text(detail).font(.caption2).foregroundStyle(.secondary).lineLimit(2)
         }
+        .frame(maxWidth: .infinity, minHeight: 88, alignment: .leading)
+        .padding(11)
+        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
     }
 }
