@@ -35,7 +35,7 @@ extern void lzma_end(lzma_stream_shim *strm);
 int lzma_shim_decode(const uint8_t *props, size_t props_size,
                      const uint8_t *in, size_t in_size,
                      uint8_t *out, size_t out_size,
-                     size_t *out_produced) {
+                     uint64_t memory_limit, size_t *out_produced) {
     if (props_size != 5) return 9; // LZMA_OPTIONS_ERROR
 
     // Synthesize .lzma alone stream: props(5) + uncompressed size (8 LE) + data
@@ -49,7 +49,7 @@ int lzma_shim_decode(const uint8_t *props, size_t props_size,
 
     lzma_stream_shim strm;
     memset(&strm, 0, sizeof(strm));
-    int ret = lzma_alone_decoder(&strm, UINT64_MAX);
+    int ret = lzma_alone_decoder(&strm, memory_limit);
     if (ret == 0) {
         strm.next_in = buf;
         strm.avail_in = buf_size;
