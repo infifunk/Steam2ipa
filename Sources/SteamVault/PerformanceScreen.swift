@@ -64,6 +64,11 @@ enum SteamVaultPerformanceBudget {
         Int(min(256 * 1024 * 1024, max(16 * 1024 * 1024, selectedBytes / 8)))
     }
 
+    /// Input bound for local Steam KeyValues metadata parsing.
+    static var metadataInputLimitBytes: Int {
+        Int(min(4 * 1024 * 1024, max(1 * 1024 * 1024, selectedBytes / 256)))
+    }
+
     /// Maximum compressed depot-manifest and content response held in memory.
     static var manifestPayloadLimitBytes: Int {
         Int(min(64 * 1024 * 1024, max(8 * 1024 * 1024, selectedBytes / 16)))
@@ -182,6 +187,7 @@ struct PerformanceScreen: View {
                 LabeledContent("I/O working buffer", value: SteamVaultPerformanceBudget.formatted(UInt64(SteamVaultPerformanceBudget.ioBufferBytes)))
                 LabeledContent("Network response limit", value: SteamVaultPerformanceBudget.formatted(UInt64(SteamVaultPerformanceBudget.networkResponseLimitBytes)))
                 LabeledContent("Depot payload limit", value: SteamVaultPerformanceBudget.formatted(UInt64(SteamVaultPerformanceBudget.manifestPayloadLimitBytes)))
+                LabeledContent("Metadata input limit", value: SteamVaultPerformanceBudget.formatted(UInt64(SteamVaultPerformanceBudget.metadataInputLimitBytes)))
                 LabeledContent("Decompression output limit", value: SteamVaultPerformanceBudget.formatted(UInt64(SteamVaultPerformanceBudget.decompressionOutputLimitBytes)))
                 LabeledContent("ZIP export footprint limit", value: SteamVaultPerformanceBudget.formatted(SteamVaultPerformanceBudget.exportFootprintLimit))
                 Text("These limits are read by the download, hashing, ZIP export, and archive verification code. They are conservative working limits; iOS still controls the app's actual memory allowance.")
