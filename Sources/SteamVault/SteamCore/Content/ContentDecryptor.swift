@@ -91,7 +91,7 @@ struct ContentDecryptor {
 
     /// Upper bound for one decoded chunk or manifest payload. Steam chunks are
     /// at most 1 MiB; the bound only rejects hostile size fields.
-    static let maximumChunkBytes = 64 * 1024 * 1024
+    static var maximumChunkBytes: Int { SteamVaultPerformanceBudget.decompressionOutputLimitBytes }
 
     /// Undoes the compression container of a decrypted chunk. Steam serves
     /// three, told apart by their first bytes: "VSZa" (zstd), "VZ" (LZMA) and,
@@ -212,7 +212,11 @@ struct ContentDecryptor {
 
     /// A bare LZMA stream, through the Compression framework.
     private static func decompressLZMA(_ data: Data, expectedSize: Int) -> Data? {
-        let outputSize = expectedSize > 0 ? expectedSize : data.count * 10
+        let limit = maximumChunkBytes
+        guard expectedSize <= 0 || expectedSize <= limit else { return nil }
+        let estimatedSize = expectedSize > 0 ? expectedSize : min(limit, data.count.multipliedReportingOverflow(by: 10).partialValue)
+        let outputSize = min(limit, estimatedSize)
+        guard outputSize > 0 else { return nil }
         var outputBuffer = Data(count: outputSize)
 
         let decompressedSize = data.withUnsafeBytes { srcPtr -> Int in
