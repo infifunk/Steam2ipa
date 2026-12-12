@@ -870,7 +870,7 @@ extension Data {
         }
 
         // Skip the gzip header (RFC 1952: FEXTRA, FNAME, FCOMMENT, FHCRC).
-        let bytes = [UInt8](self)
+        let bytes = self
         let flags = bytes[3]
         var pos = 10
         if flags & 0x04 != 0 {
@@ -888,7 +888,11 @@ extension Data {
         guard compressedPayload.count > 0 else { return nil }
 
         // Decompress using raw deflate (COMPRESSION_ZLIB)
-        let outputSize = expectedSize > 0 && expectedSize <= 256 * 1024 * 1024 ? expectedSize : count * 10
+        let outputLimit = SteamVaultPerformanceBudget.decompressionOutputLimitBytes
+        guard expectedSize <= 0 || expectedSize <= outputLimit else { return nil }
+        let estimate = count.multipliedReportingOverflow(by: 10)
+        let outputSize = expectedSize > 0 ? expectedSize : (estimate.overflow ? outputLimit : min(outputLimit, estimate.partialValue))
+        guard outputSize > 0 else { return nil }
         var outputBuffer = Data(count: outputSize)
 
         let decompressedSize = compressedPayload.withUnsafeBytes { srcPtr -> Int in
