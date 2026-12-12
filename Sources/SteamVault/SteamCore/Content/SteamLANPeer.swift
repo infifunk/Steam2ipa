@@ -753,7 +753,7 @@ final class SteamPeerChunkSource: @unchecked Sendable {
         #if canImport(Darwin)
         setsockopt(s, SOL_SOCKET, SO_NOSIGPIPE, &yes, socklen_t(MemoryLayout<Int32>.size))
         #endif
-        var buffer: Int32 = 4 * 1024 * 1024
+        var buffer = Int32(clamping: SteamVaultPerformanceBudget.ioBufferBytes)
         setsockopt(s, SOL_SOCKET, SO_RCVBUF, &buffer, socklen_t(MemoryLayout<Int32>.size))
         SteamLANPeer.setTimeout(s, 2)
         // Non-blocking connect with a short limit: a firewall that drops the
@@ -805,6 +805,9 @@ final class SteamPeerChunkSource: @unchecked Sendable {
 
     /// `count` bytes, or nil when `allowIdle` and the receive timeout passed before any arrived.
     private static func receive(_ fd: Int32, _ count: Int, allowIdle: Bool) throws -> [UInt8]? {
+        guard count >= 0, count <= ContentDecryptor.maximumChunkBytes + 4096 else {
+            throw SteamError.chunkDownloadFailed("The PC sent a message larger than the configured memory limit.")
+        }
         var buffer = [UInt8](repeating: 0, count: count)
         var got = 0
         var stalls = 0
