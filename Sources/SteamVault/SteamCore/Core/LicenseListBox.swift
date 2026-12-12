@@ -23,11 +23,11 @@ final class LicenseListBox {
     /// Record a license list and wake every pending waiter. Overwrites any
     /// previous list so a fresh logon's list supersedes a stale one.
     func set(_ ids: [UInt32]) {
-        packageIDs = ids
+        packageIDs = Array(ids.prefix(100_000))
         let pending = waiters
         waiters = [:]
         for (_, continuation) in pending {
-            continuation.resume(returning: ids)
+            continuation.resume(returning: packageIDs ?? [])
         }
     }
 
