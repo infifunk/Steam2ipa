@@ -20,7 +20,7 @@ struct LocalArchiveVerificationReport: Sendable {
 /// Payload bytes are streamed through one reusable 1 MiB buffer; no file is
 /// loaded into Data and no archive entry is extracted.
 enum LocalArchiveValidator {
-    private static let bufferSize = 1 << 20
+    private static var bufferSize: Int { SteamVaultPerformanceBudget.ioBufferBytes }
 
     private static func normalized(_ path: String) -> String {
         path.replacingOccurrences(of: "\\", with: "/")
