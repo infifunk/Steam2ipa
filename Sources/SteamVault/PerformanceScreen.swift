@@ -148,6 +148,15 @@ struct PerformanceScreen: View {
                 }
             }
 
+            Section("Active Resource Limits") {
+                LabeledContent("Download operations", value: "\(SteamVaultPerformanceBudget.downloadConcurrency) concurrent")
+                LabeledContent("Verification workers", value: "\(SteamVaultPerformanceBudget.verificationConcurrency)")
+                LabeledContent("I/O working buffer", value: SteamVaultPerformanceBudget.formatted(UInt64(SteamVaultPerformanceBudget.ioBufferBytes)))
+                LabeledContent("ZIP export footprint limit", value: SteamVaultPerformanceBudget.formatted(SteamVaultPerformanceBudget.exportFootprintLimit))
+                Text("These limits are read by the download, hashing, ZIP export, and archive verification code. They are conservative working limits; iOS still controls the app's actual memory allowance.")
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
+
             Section("System Status") {
                 LabeledContent("Thermal state", value: thermalDescription)
                 Text("iOS may still terminate an app that exceeds its actual process memory limit. SteamVault must respond to memory and thermal pressure independently of this configured budget.")
