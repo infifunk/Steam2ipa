@@ -69,7 +69,7 @@ final class DepotDownloader {
     /// downloader lives for the app run: a token is reused only until Steam's
     /// expiry, and a failed request only briefly, so Try again asks afresh.
     private var cdnAuthTokens: [String: (fragment: String, until: Date)] = [:]
-    private let maxConcurrentChunks = 8
+    private var maxConcurrentChunks: Int { SteamVaultPerformanceBudget.downloadConcurrency }
     private let attemptsPerChunk = 5
     private let hostPoolSize = 6
 
@@ -451,7 +451,7 @@ final class DepotDownloader {
             let work = work[index]
             let paths = prepared.paths[index]
             // A PC answers many requests on one connection at once.
-            let maximum = peer?.usable == true ? 16 : maxConcurrentChunks, attempts = attemptsPerChunk
+            let maximum = maxConcurrentChunks, attempts = attemptsPerChunk
             try await withThrowingTaskGroup(of: (UInt64, UInt64, Bool).self) { group in
                 var next = 0
                 func enqueue() {
@@ -731,7 +731,7 @@ final class DepotDownloader {
         // A drive reached through iOS's user-space file system gains little from
         // more readers at once; this device's own storage takes more.
         let external = prepared.paths.joined().first { !$0.isEmpty }.map { $0.contains("/LiveFiles/") || $0.contains("/External/") } ?? false
-        let width = external ? 4 : 8
+        let width = min(external ? 2 : SteamVaultPerformanceBudget.verificationConcurrency, SteamVaultPerformanceBudget.verificationConcurrency)
         let journals = try plans.indices.map { try JournalWriter(url: prepared.journals[$0]) }
         defer { journals.forEach { $0.close() } }
         var bad: [[WorkItem]] = plans.map { _ in [] }
