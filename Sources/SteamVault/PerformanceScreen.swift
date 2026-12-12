@@ -158,6 +158,7 @@ struct PerformanceScreen: View {
                 LabeledContent("Download operations", value: "\(SteamVaultPerformanceBudget.downloadConcurrency) concurrent")
                 LabeledContent("Verification workers", value: "\(SteamVaultPerformanceBudget.verificationConcurrency)")
                 LabeledContent("I/O working buffer", value: SteamVaultPerformanceBudget.formatted(UInt64(SteamVaultPerformanceBudget.ioBufferBytes)))
+                LabeledContent("Decompression output limit", value: SteamVaultPerformanceBudget.formatted(UInt64(SteamVaultPerformanceBudget.decompressionOutputLimitBytes)))
                 LabeledContent("ZIP export footprint limit", value: SteamVaultPerformanceBudget.formatted(SteamVaultPerformanceBudget.exportFootprintLimit))
                 Text("These limits are read by the download, hashing, ZIP export, and archive verification code. They are conservative working limits; iOS still controls the app's actual memory allowance.")
                     .font(.footnote).foregroundStyle(.secondary)
