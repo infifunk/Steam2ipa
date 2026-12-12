@@ -95,7 +95,7 @@ actor CMServerList {
             throw SteamError.connectionFailed("Invalid CM directory URL")
         }
 
-        let (data, response) = try await URLSession.shared.data(from: url)
+        let (data, response) = try await SteamVaultBoundedNetwork.data(from: url, limit: SteamVaultPerformanceBudget.networkResponseLimitBytes)
 
         guard data.count <= SteamVaultPerformanceBudget.networkResponseLimitBytes else {
             throw SteamError.connectionFailed("Steam CM directory response was too large.")
