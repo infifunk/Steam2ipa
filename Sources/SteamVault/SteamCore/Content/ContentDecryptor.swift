@@ -172,7 +172,8 @@ struct ContentDecryptor {
                 output.withUnsafeMutableBytes { outPtr in
                     lzma_shim_decode(propsPtr.baseAddress!, props.count,
                                      inPtr.baseAddress!, compressed.count,
-                                     outPtr.baseAddress!, size, &produced)
+                                     outPtr.baseAddress!, size,
+                                     SteamVaultPerformanceBudget.selectedBytes / 4, &produced)
                 }
             }
         }
