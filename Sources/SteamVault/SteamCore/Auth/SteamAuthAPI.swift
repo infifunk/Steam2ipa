@@ -19,6 +19,9 @@ import Foundation
 /// mapped to a specific error. Request and response bodies are never logged.
 enum SteamAuthAPI {
     static func call(_ method: String, body: Data, httpMethod: String = "POST") async throws -> Data {
+        guard body.count <= SteamVaultPerformanceBudget.networkResponseLimitBytes else {
+            throw SteamError.authenticationFailed("Steam sign-in request exceeded the configured memory limit.")
+        }
         let baseURL = "https://api.steampowered.com/IAuthenticationService/\(method)/v1/"
 
         // Percent-encode the base64 string. Base64 contains +, /, = — all need encoding
