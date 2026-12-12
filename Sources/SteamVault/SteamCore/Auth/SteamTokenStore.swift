@@ -76,7 +76,7 @@ class SteamTokenStore {
             }
             return nil
         }
-        guard let data = result as? Data,
+        guard let data = result as? Data, data.count <= 1 * 1024 * 1024,
               let tokens = try? JSONDecoder().decode(StoredTokens.self, from: data) else {
             SteamLog.event(code: "AUTH-004", severity: .error, message: "Stored Keychain token data is invalid", details: "errorID=SV-KEYCHAIN-004")
             return nil
