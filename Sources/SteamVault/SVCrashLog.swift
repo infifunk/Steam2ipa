@@ -50,7 +50,9 @@ enum SVCrashLog {
     }
 
     static func beginSession() {
-        if let data = try? Data(contentsOf: validationMarker),
+        if let attributes = try? FileManager.default.attributesOfItem(atPath: validationMarker.path),
+           let size = attributes[.size] as? NSNumber, size.intValue <= 64 * 1024,
+           let data = try? Data(contentsOf: validationMarker),
            let state = try? JSONDecoder().decode(ValidationState.self, from: data) {
             let diagnosticURL = documents.appendingPathComponent("Diagnostics", isDirectory: true)
                 .appendingPathComponent("SteamVault-log.txt")
@@ -76,6 +78,8 @@ enum SVCrashLog {
             try? FileManager.default.removeItem(at: validationMarker)
         }
         guard FileManager.default.fileExists(atPath: marker.path),
+              let attributes = try? FileManager.default.attributesOfItem(atPath: marker.path),
+              let size = attributes[.size] as? NSNumber, size.intValue <= 64 * 1024,
               let data = try? Data(contentsOf: marker),
               let state = try? JSONDecoder().decode(ExportState.self, from: data) else { return }
 
@@ -112,7 +116,9 @@ enum SVCrashLog {
 
     static func updateValidation(stage: String, currentFile: String = "",
                                  completedFiles: Int = 0, totalFiles: Int = 0) {
-        guard let data = try? Data(contentsOf: validationMarker),
+        guard let attributes = try? FileManager.default.attributesOfItem(atPath: validationMarker.path),
+              let size = attributes[.size] as? NSNumber, size.intValue <= 64 * 1024,
+              let data = try? Data(contentsOf: validationMarker),
               var state = try? JSONDecoder().decode(ValidationState.self, from: data) else { return }
         state.stage = stage
         state.currentFile = currentFile
@@ -149,7 +155,9 @@ enum SVCrashLog {
     }
 
     static func updateExport(currentFile: String, completedBytes: Int64, completedFiles: Int) {
-        guard let data = try? Data(contentsOf: marker),
+        guard let attributes = try? FileManager.default.attributesOfItem(atPath: marker.path),
+              let size = attributes[.size] as? NSNumber, size.intValue <= 64 * 1024,
+              let data = try? Data(contentsOf: marker),
               var state = try? JSONDecoder().decode(ExportState.self, from: data) else { return }
         state.currentFile = currentFile
         state.completedBytes = completedBytes
