@@ -1294,6 +1294,15 @@ private struct SettingsScreen: View {
                 Text("Choose Steam, Xbox, or the animated PlayStation 3 Amethyst style. Each theme adapts to Light, Dark, or System appearance.")
                     .font(.footnote).foregroundStyle(.secondary)
             }
+            Section("Performance") {
+                NavigationLink {
+                    PerformanceScreen()
+                } label: {
+                    Label("Performance", systemImage: "gauge.with.dots.needle.67percent")
+                }
+                Text("Configure SteamVault's shared internal memory budget and review device resource information.")
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
             Section("Debug") {
                 Toggle("Enable Debug Overlay", isOn: $debugOverlayEnabled)
                 Text("Shows live SteamVault process CPU load, physical memory footprint, and device thermal state across every screen. Updates approximately once per second.")
