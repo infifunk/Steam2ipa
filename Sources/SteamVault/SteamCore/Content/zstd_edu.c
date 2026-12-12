@@ -2387,8 +2387,8 @@ static void FSE_free_dtable(FSE_dtable *const dtable) {
 /// The jump target is one process-wide pointer, and depot chunks are
 /// decoded on several threads at once. An error in one decode must never
 /// longjmp into another thread's frame, so decodes through this wrapper are
-/// serialized. Allocations made before an error are not reclaimed; errors only
-/// occur for corrupt input, which the caller then rejects.
+/// serialized. Decoder-owned allocations are tracked and reclaimed on both
+/// success and error paths.
 #include <pthread.h>
 static pthread_mutex_t g_zstd_safe_lock = PTHREAD_MUTEX_INITIALIZER;
 size_t zstd_safe_decompress(void *dst, size_t dst_len,
