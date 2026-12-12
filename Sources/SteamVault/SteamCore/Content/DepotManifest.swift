@@ -47,7 +47,7 @@ struct DepotManifest {
     /// 8-byte binary header before the ContentManifestPayload protobuf, and
     /// filenames may be base64(AES-CBC depot-key) — pass depotKey to decode them.
     static func parse(depotID: UInt32, manifestGID: UInt64, data: Data, depotKey: Data? = nil) throws -> DepotManifest {
-        guard data.count >= 4 else {
+        guard data.count >= 4, data.count <= SteamVaultPerformanceBudget.manifestPayloadLimitBytes else {
             throw SteamError.manifestFetchFailed("Manifest data too small")
         }
 
@@ -105,10 +105,13 @@ struct DepotManifest {
                     guard entry.size <= UInt64(Int64.max) - totalUncompressed else {
                         throw SteamError.manifestFetchFailed("Manifest size is too large")
                     }
-                    totalUncompressed += entry.size
-                    for chunk in entry.chunks {
-                        totalCompressed += UInt64(chunk.compressedSize)
+                    let compressedAddition = entry.chunks.reduce(UInt64(0)) { $0 &+ UInt64($1.compressedSize) }
+                    let (newCompressedTotal, compressedOverflow) = totalCompressed.addingReportingOverflow(compressedAddition)
+                    guard !compressedOverflow, manifest.files.count < 100_000 else {
+                        throw SteamError.manifestFetchFailed("Manifest contains too many files or compressed bytes.")
                     }
+                    totalUncompressed += entry.size
+                    totalCompressed = newCompressedTotal
                     manifest.files.append(entry)
                 }
             default:
@@ -157,6 +160,7 @@ struct DepotManifest {
             case 3: flags = UInt32(truncatingIfNeeded: try decoder.readVarint())
             case 6: // ChunkData
                 let chunkData = try decoder.readBytes()
+                guard chunks.count < 100_000 else { throw SteamError.manifestFetchFailed("Manifest file contains too many chunks.") }
                 if let chunk = try parseChunkEntry(from: chunkData) {
                     chunks.append(chunk)
                 }
