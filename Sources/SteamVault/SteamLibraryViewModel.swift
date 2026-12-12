@@ -154,6 +154,7 @@ final class SteamLibraryViewModel: ObservableObject {
                                                         selectedDLC: selectedDLC) { [weak self] progress in
                 Task { @MainActor in
                     self?.downloadProgress = progress
+                    SteamVaultTelemetry.shared.recordDownloadProgress(cumulativeBytes: progress.doneBytes)
                     DownloadBackgroundService.shared.update(doneBytes: progress.doneBytes, totalBytes: progress.totalBytes)
                 }
             }
@@ -185,6 +186,7 @@ final class SteamLibraryViewModel: ObservableObject {
                                              selectedDLC: []) { [weak self] progress in
                     Task { @MainActor in
                         self?.downloadProgress = progress
+                        SteamVaultTelemetry.shared.recordDownloadProgress(cumulativeBytes: progress.doneBytes)
                         DownloadBackgroundService.shared.update(doneBytes: progress.doneBytes, totalBytes: progress.totalBytes)
                     }
                 }
@@ -195,6 +197,7 @@ final class SteamLibraryViewModel: ObservableObject {
                 isDownloadCompleted = true
                 downloadStatus = "Installed: \(destination.lastPathComponent)"
                 DownloadBackgroundService.shared.finish(success: true, message: "\(app.name) is ready.")
+                SteamVaultTelemetry.shared.endDownload()
             } else {
                 isDownloadCompleted = true
                 isDownloadPaused = false
