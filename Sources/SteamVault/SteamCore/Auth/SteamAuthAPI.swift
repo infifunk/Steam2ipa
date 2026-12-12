@@ -44,7 +44,7 @@ enum SteamAuthAPI {
 
         let (data, response): (Data, URLResponse)
         do {
-            (data, response) = try await URLSession.shared.data(for: request)
+            (data, response) = try await SteamVaultBoundedNetwork.data(for: request, limit: SteamVaultPerformanceBudget.networkResponseLimitBytes)
         } catch {
             let ns = error as NSError
             let code = (error as? URLError)?.code.rawValue ?? ns.code
