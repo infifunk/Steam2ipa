@@ -52,6 +52,12 @@ enum SteamVaultPerformanceBudget {
         min(4, max(1, Int(selectedBytes / (768 * 1024 * 1024))), thermalConcurrencyFactor)
     }
 
+    /// Maximum in-memory response size for control-plane network requests.
+    /// Large game payloads use streaming-to-disk paths instead.
+    static var networkResponseLimitBytes: Int {
+        Int(min(16 * 1024 * 1024, max(1 * 1024 * 1024, selectedBytes / 64)))
+    }
+
     /// Per-operation decompression output cap. Keeps hostile size fields from
     /// allocating a large output buffer in one operation.
     static var decompressionOutputLimitBytes: Int {
