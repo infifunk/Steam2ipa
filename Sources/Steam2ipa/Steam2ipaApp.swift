@@ -3,7 +3,7 @@ import SwiftUI
 @main
 struct Steam2ipaApp: App {
     init() {
-        SVCrashLog.beginSession()
+        Steam2ipaCrashLog.beginSession()
         SteamLog.beginAppSession()
     }
 
