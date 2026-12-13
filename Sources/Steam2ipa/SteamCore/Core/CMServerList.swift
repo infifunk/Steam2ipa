@@ -95,9 +95,9 @@ actor CMServerList {
             throw SteamError.connectionFailed("Invalid CM directory URL")
         }
 
-        let (data, response) = try await SteamVaultBoundedNetwork.data(from: url, limit: SteamVaultPerformanceBudget.networkResponseLimitBytes)
+        let (data, response) = try await Steam2ipaBoundedNetwork.data(from: url, limit: Steam2ipaPerformanceBudget.networkResponseLimitBytes)
 
-        guard data.count <= SteamVaultPerformanceBudget.networkResponseLimitBytes else {
+        guard data.count <= Steam2ipaPerformanceBudget.networkResponseLimitBytes else {
             throw SteamError.connectionFailed("Steam CM directory response was too large.")
         }
 
@@ -140,7 +140,7 @@ actor CMServerList {
 
     private func loadCachedServers() -> [CMServer]? {
         guard let data = UserDefaults.standard.data(forKey: cacheKey),
-              data.count <= SteamVaultPerformanceBudget.networkResponseLimitBytes,
+              data.count <= Steam2ipaPerformanceBudget.networkResponseLimitBytes,
               let cached = try? JSONDecoder().decode([CMServer].self, from: data),
               cached.count <= 4_096 else {
             return nil
