@@ -138,7 +138,7 @@ enum Steam2ipaZip {
         } else {
             SteamLog.event(code: "ZIP-RESUME", message: "Resuming interrupted ZIP export",
                 details: "completed_files=\(resumeState?.verifiedFiles ?? 0), completed_bytes=\(resumeState?.processedBytes ?? 0)")
-            SVCrashLog.updateExport(currentFile: "Resuming from last verified file",
+            Steam2ipaCrashLog.updateExport(currentFile: "Resuming from last verified file",
                 completedBytes: resumeState?.processedBytes ?? 0,
                 completedFiles: resumeState?.verifiedFiles ?? 0)
         }
@@ -226,7 +226,7 @@ enum Steam2ipaZip {
                                 SteamLog.flush()
                                 throw Steam2ipaZipError.memoryLimitExceeded(resident)
                             }
-                            SVCrashLog.updateExport(currentFile: relative,
+                            Steam2ipaCrashLog.updateExport(currentFile: relative,
                                 completedBytes: overallBytes, completedFiles: verifiedFiles)
                             SteamLog.event(code: "ZIP-PROGRESS", message: "Large file export checkpoint",
                                 details: "file=\(relative), file_bytes=\(fileBytes), total_bytes=\(overallBytes), physical_footprint_bytes=\(resident ?? 0), chunk_bytes=\(chunkSize)")
@@ -255,7 +255,7 @@ enum Steam2ipaZip {
 
                     processedBytes += Int64(size)
                     verifiedFiles += 1
-                    SVCrashLog.updateExport(currentFile: relative,
+                    Steam2ipaCrashLog.updateExport(currentFile: relative,
                         completedBytes: processedBytes, completedFiles: verifiedFiles)
                     SteamLog.event(code: "ZIP-FILE", message: "ZIP file completed and verified",
                         details: "file=\(relative), bytes=\(size), completed=\(verifiedFiles)/\(expectedFiles)")
@@ -358,7 +358,7 @@ enum Steam2ipaZip {
             }
             try report.joined(separator: "\n").write(to: reportURL, atomically: true, encoding: .utf8)
             try? fm.removeItem(at: journalURL)
-            SVCrashLog.finishExport()
+            Steam2ipaCrashLog.finishExport()
             progress(Steam2ipaZipProgress(phase: "Verified", completed: max(totalBytes, 1),
                                            total: max(totalBytes, 1), completedFiles: verifiedFiles,
                                            totalFiles: expectedFiles, currentFile: ""))
@@ -437,7 +437,7 @@ enum Steam2ipaZip {
                       archivedChecksum.sha256 == entry.sha256 else { return false }
                 validatedBytes += Int64(entry.size)
                 validatedFiles += 1
-                SVCrashLog.updateExport(currentFile: relative,
+                Steam2ipaCrashLog.updateExport(currentFile: relative,
                     completedBytes: validatedBytes, completedFiles: validatedFiles)
                 progress(Steam2ipaZipProgress(phase: "Validating resume checkpoint",
                     completed: validatedBytes, total: max(journal.processedBytes, 1),
