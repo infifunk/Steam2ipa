@@ -17,7 +17,7 @@
 
 **v0.2.18 (next build)** · [Latest released IPA (v0.2.16)](https://github.com/infifunk/Steam2ipa/releases/download/v0.2.16/Steam2ipa-0.2.16.ipa) · [Release notes](https://github.com/infifunk/Steam2ipa/releases/tag/v0.2.16) · [Full changelog](https://github.com/infifunk/Steam2ipa/compare/v0.2.15...v0.2.16) · [All releases](https://github.com/infifunk/Steam2ipa/releases)
 
-The published IPA is unsigned and must be signed with a compatible method before installation.
+The published IPA is unsigned and must be signed with a compatible method before installation. The app identity now uses `com.infifunk.steam2ipa`; users moving from the legacy `com.infifunk.steamvault` build must install it as a new app and sign in again. Local files and Keychain credentials are not migrated between bundle identifiers.
 
 ## Features
 
