@@ -91,7 +91,7 @@ struct ContentDecryptor {
 
     /// Upper bound for one decoded chunk or manifest payload. Steam chunks are
     /// at most 1 MiB; the bound only rejects hostile size fields.
-    static var maximumChunkBytes: Int { SteamVaultPerformanceBudget.decompressionOutputLimitBytes }
+    static var maximumChunkBytes: Int { Steam2ipaPerformanceBudget.decompressionOutputLimitBytes }
 
     /// Undoes the compression container of a decrypted chunk. Steam serves
     /// three, told apart by their first bytes: "VSZa" (zstd), "VZ" (LZMA) and,
@@ -173,7 +173,7 @@ struct ContentDecryptor {
                     lzma_shim_decode(propsPtr.baseAddress!, props.count,
                                      inPtr.baseAddress!, compressed.count,
                                      outPtr.baseAddress!, size,
-                                     SteamVaultPerformanceBudget.selectedBytes / 4, &produced)
+                                     Steam2ipaPerformanceBudget.selectedBytes / 4, &produced)
                 }
             }
         }
