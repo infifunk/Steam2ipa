@@ -1,4 +1,4 @@
-name: Publish App Source
+name: Publish Steam2ipa App Source
 
 on:
   release:
@@ -9,11 +9,12 @@ permissions:
   contents: write
 
 concurrency:
-  group: steamvault-source-feed
+  group: steam2ipa-source-feed
   cancel-in-progress: false
 
 jobs:
   update-source:
+    name: Publish Steam2ipa update feed
     runs-on: ubuntu-latest
     steps:
       - name: Checkout source
@@ -30,7 +31,7 @@ jobs:
           if [[ -z "${RELEASE_TAG:-}" ]]; then
             RELEASE_TAG="$(gh release view --json tagName --jq .tagName)"
           fi
-          echo "Publishing app source for ${RELEASE_TAG}"
+          echo "Publishing Steam2ipa app source for ${RELEASE_TAG}"
           echo "RELEASE_TAG=${RELEASE_TAG}" >> "$GITHUB_ENV"
           RELEASE_JSON="$(gh api "repos/${GITHUB_REPOSITORY}/releases/tags/${RELEASE_TAG}")"
           VERSION="$(jq -r '.tag_name | ltrimstr("v")' <<< "$RELEASE_JSON")"
@@ -44,15 +45,15 @@ jobs:
           DOWNLOAD_URL="$(jq -r '.browser_download_url' <<< "$ASSET")"
           SIZE="$(jq -r '.size' <<< "$ASSET")"
           SHA256="$(jq -r '.digest // "" | sub("^sha256:"; "")' <<< "$ASSET")"
-          curl -fsSL "$DOWNLOAD_URL" -o "$RUNNER_TEMP/SteamVault-update.ipa"
-          ACTUAL_SHA256="$(sha256sum "$RUNNER_TEMP/SteamVault-update.ipa" | awk '{print $1}')"
+          curl -fsSL "$DOWNLOAD_URL" -o "$RUNNER_TEMP/Steam2ipa-update.ipa"
+          ACTUAL_SHA256="$(sha256sum "$RUNNER_TEMP/Steam2ipa-update.ipa" | awk '{print $1}')"
           if [[ -n "$SHA256" && "$SHA256" != "$ACTUAL_SHA256" ]]; then
             echo "::error::GitHub release asset digest did not match the downloaded IPA."
             exit 1
           fi
           SHA256="$ACTUAL_SHA256"
-          unzip -p "$RUNNER_TEMP/SteamVault-update.ipa" Payload/SteamVault.app/Info.plist > "$RUNNER_TEMP/SteamVault-Info.plist"
-          BUILD_VERSION="$(python3 -c 'import plistlib,sys; print(plistlib.load(open(sys.argv[1], "rb"))["CFBundleVersion"])' "$RUNNER_TEMP/SteamVault-Info.plist")"
+          unzip -p "$RUNNER_TEMP/Steam2ipa-update.ipa" Payload/Steam2ipa.app/Info.plist > "$RUNNER_TEMP/Steam2ipa-Info.plist"
+          BUILD_VERSION="$(python3 -c 'import plistlib,sys; print(plistlib.load(open(sys.argv[1], "rb"))["CFBundleVersion"])' "$RUNNER_TEMP/Steam2ipa-Info.plist")"
           if [[ -z "$BUILD_VERSION" ]]; then
             echo "::error::Could not read CFBundleVersion from the IPA."
             exit 1
@@ -67,27 +68,27 @@ jobs:
             --arg sha256 "$SHA256" \
             --slurpfile previous app-repo.json '
             {
-              name: "SteamVault",
+              name: "Steam2ipa",
               identifier: "com.github.infifunk.steamvault.source",
-              subtitle: "Official SteamVault releases",
-              description: "The official SteamVault app source. Releases are published from the infifunk/SteamVault GitHub repository.",
+              subtitle: "Official Steam2ipa releases",
+              description: "The official Steam2ipa app source. Releases are published from the infifunk/Steam2ipa GitHub repository.",
               iconURL: "https://github.com/infifunk.png",
-              website: "https://github.com/infifunk/SteamVault",
+              website: "https://github.com/infifunk/Steam2ipa",
               tintColor: "#66C0F4",
               apps: [{
-                name: "SteamVault",
+                name: "Steam2ipa",
                 bundleIdentifier: "com.github.infifunk.steamvault",
                 developerName: "infifunk",
                 subtitle: "Steam library and game-file manager",
-                localizedDescription: "Download and manage game files from your own Steam library, validate archives, and manage local storage. SteamVault does not emulate or run PC games.",
-                iconURL: "https://raw.githubusercontent.com/infifunk/SteamVault/main/Sources/SteamVault/Assets.xcassets/AppIcon.appiconset/AppIcon.PNG",
+                localizedDescription: "Download and manage game files from your own Steam library, validate archives, and manage local storage. This release is a game-file manager and does not emulate or run PC games.",
+                iconURL: "https://raw.githubusercontent.com/infifunk/Steam2ipa/main/Sources/SteamVault/Assets.xcassets/AppIcon.appiconset/AppIcon.PNG",
                 screenshotURLs: [
-                  "https://raw.githubusercontent.com/infifunk/SteamVault/main/screenshots/steamvault-1.png",
-                  "https://raw.githubusercontent.com/infifunk/SteamVault/main/screenshots/steamvault-2.png",
-                  "https://raw.githubusercontent.com/infifunk/SteamVault/main/screenshots/steamvault-3.png",
-                  "https://raw.githubusercontent.com/infifunk/SteamVault/main/screenshots/steamvault-4.png",
-                  "https://raw.githubusercontent.com/infifunk/SteamVault/main/screenshots/steamvault-5.png",
-                  "https://raw.githubusercontent.com/infifunk/SteamVault/main/screenshots/steamvault-6.png"
+                  "https://raw.githubusercontent.com/infifunk/Steam2ipa/main/screenshots/steamvault-1.png",
+                  "https://raw.githubusercontent.com/infifunk/Steam2ipa/main/screenshots/steamvault-2.png",
+                  "https://raw.githubusercontent.com/infifunk/Steam2ipa/main/screenshots/steamvault-3.png",
+                  "https://raw.githubusercontent.com/infifunk/Steam2ipa/main/screenshots/steamvault-4.png",
+                  "https://raw.githubusercontent.com/infifunk/Steam2ipa/main/screenshots/steamvault-5.png",
+                  "https://raw.githubusercontent.com/infifunk/Steam2ipa/main/screenshots/steamvault-6.png"
                 ],
                 tintColor: "#66C0F4",
                 category: "utilities",
@@ -109,7 +110,7 @@ jobs:
 
       - name: Validate source JSON
         run: |
-          jq -e '.apps[0].bundleIdentifier == "com.github.infifunk.steamvault" and (.apps[0].versions | length > 0)' app-repo.json
+          jq -e '.name == "Steam2ipa" and .apps[0].name == "Steam2ipa" and .apps[0].bundleIdentifier == "com.github.infifunk.steamvault" and (.apps[0].versions | length > 0)' app-repo.json
 
       - name: Commit updated source
         run: |
@@ -120,5 +121,5 @@ jobs:
             echo "Source feed already current."
             exit 0
           fi
-          git commit -m "Update SteamVault app source for ${RELEASE_TAG}"
+          git commit -m "Update Steam2ipa app source for ${RELEASE_TAG}"
           git push origin HEAD:main
