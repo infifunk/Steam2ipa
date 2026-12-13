@@ -682,7 +682,7 @@ class SteamSession {
            message.header.jobidTarget != UInt64.max,
            var acc = pendingPICSJobs[message.header.jobidTarget] {
             let (nextBytes, overflow) = acc.totalBytes.addingReportingOverflow(message.body.count)
-            guard !overflow, acc.messages.count < 256, nextBytes <= Int(SteamVaultPerformanceBudget.selectedBytes / 2) else {
+            guard !overflow, acc.messages.count < 256, nextBytes <= Int(Steam2ipaPerformanceBudget.selectedBytes / 2) else {
                 pendingPICSJobs.removeValue(forKey: message.header.jobidTarget)
                 acc.continuation.resume(throwing: SteamError.connectionFailed("Steam library response exceeded the configured memory budget."))
                 return
@@ -743,7 +743,7 @@ class SteamSession {
     }
 
     private func handleMultiMessage(_ message: SteamMessageCodec.IncomingMessage) {
-        guard multiMessageDepth < 8, message.body.count <= SteamVaultPerformanceBudget.networkResponseLimitBytes else {
+        guard multiMessageDepth < 8, message.body.count <= Steam2ipaPerformanceBudget.networkResponseLimitBytes else {
             SteamLog.trace("Rejected oversized or deeply nested Steam multi-message")
             return
         }
@@ -907,7 +907,7 @@ extension Data {
         guard compressedPayload.count > 0 else { return nil }
 
         // Decompress using raw deflate (COMPRESSION_ZLIB)
-        let outputLimit = SteamVaultPerformanceBudget.decompressionOutputLimitBytes
+        let outputLimit = Steam2ipaPerformanceBudget.decompressionOutputLimitBytes
         guard expectedSize <= 0 || expectedSize <= outputLimit else { return nil }
         let estimate = count.multipliedReportingOverflow(by: 10)
         let outputSize = expectedSize > 0 ? expectedSize : (estimate.overflow ? outputLimit : Swift.min(outputLimit, estimate.partialValue))
