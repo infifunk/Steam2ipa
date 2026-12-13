@@ -12,7 +12,7 @@
       "bundleIdentifier": "com.infifunk.steam2ipa",
       "developerName": "infifunk",
       "subtitle": "Steam library and game-file manager",
-      "localizedDescription": "Download and manage game files from your own Steam library, validate archives, and manage local storage. Steam2ipa does not emulate or run PC games.",
+      "localizedDescription": "Download and manage game files from your own Steam library, validate archives, and manage local storage. This release is a game-file manager and does not emulate or run PC games.",
       "iconURL": "https://raw.githubusercontent.com/infifunk/Steam2ipa/main/Sources/Steam2ipa/Assets.xcassets/AppIcon.appiconset/AppIcon.PNG",
       "screenshotURLs": [
         "https://raw.githubusercontent.com/infifunk/Steam2ipa/main/screenshots/steam2ipa-1.png",
@@ -30,14 +30,14 @@
       },
       "versions": [
         {
-          "version": "0.2.18",
+          "version": "0.2.19",
           "buildVersion": "1",
-          "date": "2026-12-13T02:26:04Z",
-          "localizedDescription": "# Steam2ipa v0.2.18 Update\r\n\r\n## New Features\r\n* Performance Page - Just like debug overlay, but a dedicated page.\r\n* Memory usage slider. You can now manually adjust the amount of memory Steam2ipa is now allowed to use. Some paths still use safe values so they don’t break.\r\n\r\n## Fixes & Improvements\r\n* Refined update page. Normal text boxes were deploying off view.\r\n* Tables were structured incorrectly.\r\n\r\n### Steam2ipa will continuously update to improve user experience. We hope you enjoy our app!",
-          "downloadURL": "https://github.com/infifunk/Steam2ipa/releases/download/v0.2.18/SteamVault-0.2.18.ipa",
-          "size": 2883296,
+          "date": "2026-12-13T23:14:17Z",
+          "localizedDescription": "# Steam2ipa Rebrand Update\r\n\r\n## This is just a rebrand update, no new features or fixes were involved. Please redownload this version to keep updating process working and rebrand.\r\n\r\n### Steam2ipa was known as SteamVault. They are the same app. This is still just a Steam game downloader.\r\n\r\n### We appreciate your continued support of our product!",
+          "downloadURL": "https://github.com/infifunk/Steam2ipa/releases/download/v0.2.19/Steam2ipa-0.2.19.ipa",
+          "size": 4228518,
           "minOSVersion": "17.0",
-          "sha256": "7bdc57e456cf4c79afa1c86ceb249e62def2a146804c7aec5a572b1abb76da5e"
+          "sha256": "ce83130c5e4566d637e3fbfcf7506e8cf92ffbeefd4c7a8f152796ee1c732941"
         }
       ]
     }
