@@ -154,7 +154,7 @@ final class SteamLibraryViewModel: ObservableObject {
                                                         selectedDLC: selectedDLC) { [weak self] progress in
                 Task { @MainActor in
                     self?.downloadProgress = progress
-                    SteamVaultTelemetry.shared.recordDownloadProgress(cumulativeBytes: progress.doneBytes)
+                    Steam2ipaTelemetry.shared.recordDownloadProgress(cumulativeBytes: progress.doneBytes)
                     DownloadBackgroundService.shared.update(doneBytes: progress.doneBytes, totalBytes: progress.totalBytes)
                 }
             }
@@ -186,7 +186,7 @@ final class SteamLibraryViewModel: ObservableObject {
                                              selectedDLC: []) { [weak self] progress in
                     Task { @MainActor in
                         self?.downloadProgress = progress
-                        SteamVaultTelemetry.shared.recordDownloadProgress(cumulativeBytes: progress.doneBytes)
+                        Steam2ipaTelemetry.shared.recordDownloadProgress(cumulativeBytes: progress.doneBytes)
                         DownloadBackgroundService.shared.update(doneBytes: progress.doneBytes, totalBytes: progress.totalBytes)
                     }
                 }
@@ -197,7 +197,7 @@ final class SteamLibraryViewModel: ObservableObject {
                 isDownloadCompleted = true
                 downloadStatus = "Installed: \(destination.lastPathComponent)"
                 DownloadBackgroundService.shared.finish(success: true, message: "\(app.name) is ready.")
-                SteamVaultTelemetry.shared.endDownload()
+                Steam2ipaTelemetry.shared.endDownload()
             } else {
                 isDownloadCompleted = true
                 isDownloadPaused = false
@@ -209,7 +209,7 @@ final class SteamLibraryViewModel: ObservableObject {
             isDownloadPaused = true
             SteamLog.event(code: "DL-002", severity: .warning, message: "Download paused", details: "appID=\(appID)")
             downloadStatus = "Paused. Resume to continue from verified chunks."
-            DownloadBackgroundService.shared.finish(success: false, message: "\(appID) download paused. Open SteamVault to resume.")
+            DownloadBackgroundService.shared.finish(success: false, message: "\(appID) download paused. Open Steam2ipa to resume.")
         } catch {
             isDownloadCompleted = false
             isDownloadPaused = false
@@ -217,7 +217,7 @@ final class SteamLibraryViewModel: ObservableObject {
             let errorID = SteamSignIn.errorID(error)
             let progress = downloadProgress
             downloadFailureReport = """
-            STEAMVAULT DOWNLOAD FAILURE
+            STEAM2IPA DOWNLOAD FAILURE
             App ID: \(appID)
             Error ID: \(errorID)
             Reason: \(reason)
@@ -446,7 +446,7 @@ final class SteamLibraryViewModel: ObservableObject {
             let (entries, detected) = try await archiveContext(url)
             guard let root = gameRootURL(appID: detected.appID),
                   FileManager.default.fileExists(atPath: root.path) else {
-                throw SteamArchiveValidationError.malformed("This game is not installed in SteamVault Storage. Download it before using local comparison.")
+                throw SteamArchiveValidationError.malformed("This game is not installed in Steam2ipa Storage. Download it before using local comparison.")
             }
             updateArchiveProgress("Preparing local file list…", 0, 0)
             let report = try await Task.detached(priority: .userInitiated) {
