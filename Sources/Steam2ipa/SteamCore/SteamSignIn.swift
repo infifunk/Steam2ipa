@@ -15,7 +15,7 @@ import UIKit
 /// (SteamTokenStore: this device only, available while unlocked).
 enum SteamSignIn {
     /// Posted on the main queue after a sign-in is stored or removed.
-    static let didChange = Notification.Name("SteamVaultSignInDidChange")
+    static let didChange = Notification.Name("Steam2ipaSignInDidChange")
 
     /// `env.NAME` from madeira.cfg, then the process environment. "0" is off.
     static func flag(_ name: String, default fallback: Bool) -> Bool { fallback }
@@ -95,7 +95,7 @@ enum SteamSignIn {
 
     // MARK: Messages
 
-    /// Stable SteamVault-owned ID used for support searches and diagnostics.
+    /// Stable Steam2ipa-owned ID used for support searches and diagnostics.
     static func errorID(_ error: Error) -> String {
         if let steam = error as? SteamError { return steam.errorID }
         if let archive = error as? SteamArchiveValidationError { return archive.errorID }
@@ -180,10 +180,10 @@ enum SteamSignIn {
 @MainActor
 enum SteamLoginBackgroundTask {
     private static var identifier: UIBackgroundTaskIdentifier = .invalid
-    static var isEnabled: Bool { UserDefaults.standard.bool(forKey: "steamvault.login.keepActive") }
+    static var isEnabled: Bool { UserDefaults.standard.bool(forKey: "steam2ipa.login.keepActive") }
     static func beginIfEnabled() {
         guard isEnabled, identifier == .invalid else { return }
-        identifier = UIApplication.shared.beginBackgroundTask(withName: "SteamVault Steam Login") {
+        identifier = UIApplication.shared.beginBackgroundTask(withName: "Steam2ipa Steam Login") {
             Task { @MainActor in
                 SteamLog.event(code: "AUTH-006", severity: .warning, message: "iOS background execution time expired during Steam login")
                 end()
