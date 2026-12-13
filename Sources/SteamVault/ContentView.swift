@@ -406,7 +406,7 @@ private struct SteamVaultOnboardingView: View {
             SteamVaultBackdrop()
             VStack(spacing: 0) {
                 HStack {
-                    Text("STEAMVAULT")
+                    Text("STEAM2IPA")
                         .font(.caption.weight(.bold))
                         .tracking(2.2)
                         .foregroundStyle(.secondary)
