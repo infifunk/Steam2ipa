@@ -13,7 +13,7 @@ import Foundation
 
 /// Reads small control-plane responses incrementally so a server cannot make
 /// URLSession accumulate an unbounded Data value before our size check runs.
-enum SteamVaultBoundedNetwork {
+enum Steam2ipaBoundedNetwork {
     static func data(for request: URLRequest, limit: Int) async throws -> (Data, URLResponse) {
         let (bytes, response) = try await URLSession.shared.bytes(for: request)
         var data = Data()
