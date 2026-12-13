@@ -3,7 +3,7 @@ import CryptoKit
 import UIKit
 import MarkdownUI
 
-private let steamVaultSourceURL = URL(string: "https://raw.githubusercontent.com/infifunk/SteamVault/main/app-repo.json")!
+private let steamVaultSourceURL = URL(string: "https://raw.githubusercontent.com/infifunk/Steam2ipa/main/app-repo.json")!
 
 private struct SteamVaultSource: Decodable {
     let apps: [SourceApp]
@@ -56,7 +56,7 @@ private final class SteamVaultUpdateModel: ObservableObject {
             at: documents,
             includingPropertiesForKeys: nil
         ) {
-            for file in files where file.lastPathComponent.hasPrefix("SteamVault-")
+            for file in files where file.lastPathComponent.hasPrefix("Steam2ipa-")
                 && file.pathExtension.lowercased() == "ipa" {
                 try? FileManager.default.removeItem(at: file)
             }
@@ -86,7 +86,7 @@ private final class SteamVaultUpdateModel: ObservableObject {
             var request = URLRequest(url: steamVaultSourceURL)
             request.cachePolicy = .reloadIgnoringLocalAndRemoteCacheData
             request.setValue("application/json", forHTTPHeaderField: "Accept")
-            request.setValue("SteamVault iOS updater", forHTTPHeaderField: "User-Agent")
+            request.setValue("Steam2ipa iOS updater", forHTTPHeaderField: "User-Agent")
             let (data, response) = try await SteamVaultBoundedNetwork.data(for: request, limit: SteamVaultPerformanceBudget.networkResponseLimitBytes)
             guard data.count <= SteamVaultPerformanceBudget.networkResponseLimitBytes else {
                 throw UpdateError.invalidFeed
@@ -105,7 +105,7 @@ private final class SteamVaultUpdateModel: ObservableObject {
                let string = String(data: encoded, encoding: .utf8) {
                 UserDefaults.standard.set(string, forKey: "steamvault.update.cachedRelease")
             }
-            status = hasUpdate ? "Update available" : "SteamVault is up to date"
+            status = hasUpdate ? "Update available" : "Steam2ipa is up to date"
             if !hasUpdate {
                 UserDefaults.standard.removeObject(forKey: "steamvault.update.dismissedRelease")
             }
@@ -121,7 +121,7 @@ private final class SteamVaultUpdateModel: ObservableObject {
         error = nil
         downloadedIPA = nil
         let temporaryURL = FileManager.default.temporaryDirectory
-            .appendingPathComponent("SteamVault-\(UUID().uuidString).ipa")
+            .appendingPathComponent("Steam2ipa-\(UUID().uuidString).ipa")
         defer {
             isDownloading = false
             downloadProgress = nil
@@ -183,7 +183,7 @@ private final class SteamVaultUpdateModel: ObservableObject {
             }
 
             let destination = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-                .appendingPathComponent("SteamVault-\(latest.version).ipa")
+                .appendingPathComponent("Steam2ipa-\(latest.version).ipa")
             try? FileManager.default.removeItem(at: destination)
             try FileManager.default.moveItem(at: temporaryURL, to: destination)
             downloadedIPA = destination
@@ -207,7 +207,7 @@ private final class SteamVaultUpdateModel: ObservableObject {
         case invalidFeed, invalidDownloadURL, sizeMismatch, checksumMismatch
         var errorDescription: String? {
             switch self {
-            case .invalidFeed: return "The SteamVault source did not contain a valid app release."
+            case .invalidFeed: return "The Steam2ipa source did not contain a valid app release."
             case .invalidDownloadURL: return "The release download URL must use HTTPS."
             case .sizeMismatch: return "The downloaded IPA size did not match the source listing."
             case .checksumMismatch: return "SHA-256 verification failed. The IPA was not kept."
@@ -226,9 +226,9 @@ struct SteamVaultUpdatesScreen: View {
         List {
             Section {
                 VStack(alignment: .leading, spacing: 8) {
-                    Label("SteamVault Updates", systemImage: "arrow.down.app.fill")
+                    Label("Steam2ipa Updates", systemImage: "arrow.down.app.fill")
                         .font(.title2.weight(.bold))
-                    Text("The latest published SteamVault release is checked when you open this page. You can also refresh manually.")
+                    Text("The latest published Steam2ipa release is checked when you open this page. You can also refresh manually.")
                         .font(.footnote).foregroundStyle(.secondary)
                 }.padding(.vertical, 6)
                 Button {
@@ -286,7 +286,7 @@ struct SteamVaultUpdatesScreen: View {
                             guard let handoff = components.url else { return }
                             UIApplication.shared.open(handoff) { opened in
                                 model.handoffMessage = opened
-                                    ? "SideStore was opened with the SteamVault update."
+                                    ? "SideStore was opened with the Steam2ipa update."
                                     : "SideStore could not be opened. Try another install method."
                             }
                         } label: {
@@ -302,7 +302,7 @@ struct SteamVaultUpdatesScreen: View {
                             guard let handoff = components.url else { return }
                             UIApplication.shared.open(handoff) { opened in
                                 model.handoffMessage = opened
-                                    ? "LiveContainer was opened with the SteamVault update."
+                                    ? "LiveContainer was opened with the Steam2ipa update."
                                     : "LiveContainer could not be opened. Try another install method."
                             }
                         } label: {
