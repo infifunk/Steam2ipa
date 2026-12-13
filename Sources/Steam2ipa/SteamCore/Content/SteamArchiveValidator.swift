@@ -35,7 +35,7 @@ enum SteamArchiveValidationError: LocalizedError {
         let detail: String
         switch self {
         case .malformed(let reason): detail = "Invalid ZIP archive: \(reason)"
-        case .unsupportedCompression(let name): detail = "Unsupported ZIP compression in \(name). SteamVault Store-mode ZIPs are required."
+        case .unsupportedCompression(let name): detail = "Unsupported ZIP compression in \(name). Steam2ipa Store-mode ZIPs are required."
         case .unsafePath(let name): detail = "The archive contains an unsafe path: \(name)"
         }
         return "[\(errorID)] \(detail)"
@@ -104,7 +104,7 @@ enum SteamArchiveReader {
             guard record.count == 56, u32(record,0) == 0x06064b50 else { throw SteamArchiveValidationError.malformed("ZIP64 end record invalid") }
             count = u64(record,32); cdSize = u64(record,40); cdOffset = u64(record,48)
         }
-        guard count <= 200_000, cdOffset <= length, cdSize <= length - cdOffset, cdSize <= min(32 * 1024 * 1024, Int(SteamVaultPerformanceBudget.selectedBytes / 32)) else {
+        guard count <= 200_000, cdOffset <= length, cdSize <= length - cdOffset, cdSize <= min(32 * 1024 * 1024, Int(Steam2ipaPerformanceBudget.selectedBytes / 32)) else {
             throw SteamArchiveValidationError.malformed("central directory exceeds safe limits")
         }
         try h.seek(toOffset: cdOffset)
@@ -183,7 +183,7 @@ enum SteamArchiveReader {
         defer { close(fd) }
         SteamLog.event(code: "ZIP-IO", message: "ZIP opened for depot verification",
             details: "archive=\(archive.lastPathComponent); descriptor=\(fd)")
-        let bufferSize = SteamVaultPerformanceBudget.ioBufferBytes
+        let bufferSize = Steam2ipaPerformanceBudget.ioBufferBytes
         var results = [Bool](repeating: false, count: chunks.count)
         for (index, chunk) in chunks.enumerated() {
             if index % 16 == 0 {
