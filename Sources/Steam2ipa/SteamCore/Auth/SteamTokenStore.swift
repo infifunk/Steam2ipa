@@ -10,7 +10,7 @@ import Security
 
 /// Securely stores Steam authentication tokens in the Keychain
 class SteamTokenStore {
-    private let serviceName = "com.infifunk.steamvault.tokens"
+    private let serviceName = "com.infifunk.steam2ipa.tokens"
 
     struct StoredTokens: Codable {
         var accountName: String
