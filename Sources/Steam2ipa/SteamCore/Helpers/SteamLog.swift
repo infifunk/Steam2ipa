@@ -5,7 +5,7 @@ enum SteamLog {
     enum Severity: String { case debug = "DEBUG", info = "INFO", warning = "WARN", error = "ERROR" }
     private enum LogStream { case app, login, downloads, exports }
 
-    private static let enabledKey = "steamvault.diagnostics.enabled"
+    private static let enabledKey = "steam2ipa.diagnostics.enabled"
     private static let logger = Logger(subsystem: "com.infifunk.steam2ipa", category: "diagnostics")
     private static let queue = DispatchQueue(label: "com.infifunk.steam2ipa.diagnostics")
     static var isEnabled: Bool { UserDefaults.standard.bool(forKey: enabledKey) }
