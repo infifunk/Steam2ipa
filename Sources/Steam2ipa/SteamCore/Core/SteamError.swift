@@ -63,7 +63,7 @@ enum SteamError: LocalizedError, Equatable {
     /// kept beta code for it (or none is kept).
     case betaCodeNeeded(String)
 
-    /// Stable SteamVault-owned identifier. Never reuse an ID for a different failure.
+    /// Stable Steam2ipa-owned identifier. Never reuse an ID for a different failure.
     var errorID: String {
         switch self {
         case .authenticationFailed: return "SV-AUTH-001"
