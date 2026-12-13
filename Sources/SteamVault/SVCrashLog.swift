@@ -55,7 +55,7 @@ enum SVCrashLog {
            let data = try? Data(contentsOf: validationMarker),
            let state = try? JSONDecoder().decode(ValidationState.self, from: data) {
             let diagnosticURL = documents.appendingPathComponent("Diagnostics", isDirectory: true)
-                .appendingPathComponent("SteamVault-log.txt")
+                .appendingPathComponent("Steam2ipa-log.txt")
             let priorLog = (try? String(contentsOf: diagnosticURL, encoding: .utf8)) ?? "No diagnostic log was persisted."
             let report = [
                 "STEAMVAULT INTERRUPTED ZIP VALIDATION",
