@@ -3,7 +3,7 @@
   "identifier": "com.github.infifunk.steamvault.source",
   "subtitle": "Official SteamVault releases",
   "description": "The official SteamVault app source. Releases are published from the infifunk/SteamVault GitHub repository.",
-  "iconURL": "https://raw.githubusercontent.com/infifunk/SteamVault/main/Sources/SteamVault/Assets.xcassets/AppIcon.appiconset/AppIcon.PNG",
+  "iconURL": "https://github.com/infifunk.png",
   "website": "https://github.com/infifunk/SteamVault",
   "tintColor": "#66C0F4",
   "apps": [
