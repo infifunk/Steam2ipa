@@ -28,9 +28,9 @@ targets:
       - package: swift-markdown-ui
         product: MarkdownUI
     sources:
-      - path: Sources/SteamVault
+      - path: Sources/Steam2ipa
     info:
-      path: Sources/SteamVault/Info.plist
+      path: Sources/Steam2ipa/Info.plist
       properties:
         UIBackgroundModes:
           - audio
@@ -41,7 +41,7 @@ targets:
           - livecontainer
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.infifunk.steamvault
+        PRODUCT_BUNDLE_IDENTIFIER: com.infifunk.steam2ipa
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         MARKETING_VERSION: "0.2.18"
         CURRENT_PROJECT_VERSION: "1"
@@ -50,8 +50,8 @@ targets:
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIFileSharingEnabled: YES
         INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace: YES
-        SWIFT_OBJC_BRIDGING_HEADER: Sources/SteamVault/SteamCore/Content/SteamCore-Bridging-Header.h
-        HEADER_SEARCH_PATHS: "$(SRCROOT)/Sources/SteamVault/SteamCore/Content"
+        SWIFT_OBJC_BRIDGING_HEADER: Sources/Steam2ipa/SteamCore/Content/SteamCore-Bridging-Header.h
+        HEADER_SEARCH_PATHS: "$(SRCROOT)/Sources/Steam2ipa/SteamCore/Content"
         OTHER_LDFLAGS:
           - "-lz"
           - "-llzma"
