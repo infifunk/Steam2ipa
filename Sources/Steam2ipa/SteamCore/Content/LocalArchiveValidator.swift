@@ -16,11 +16,11 @@ struct LocalArchiveVerificationReport: Sendable {
     var passed: Bool { missing == 0 && corrupted == 0 && unexpected == 0 && matched > 0 }
 }
 
-/// Compares a SteamVault ZIP with the exact installed package in Downloads.
+/// Compares a Steam2ipa ZIP with the exact installed package in Downloads.
 /// Payload bytes are streamed through one reusable 1 MiB buffer; no file is
 /// loaded into Data and no archive entry is extracted.
 enum LocalArchiveValidator {
-    private static var bufferSize: Int { SteamVaultPerformanceBudget.ioBufferBytes }
+    private static var bufferSize: Int { Steam2ipaPerformanceBudget.ioBufferBytes }
 
     private static func normalized(_ path: String) -> String {
         path.replacingOccurrences(of: "\\", with: "/")
