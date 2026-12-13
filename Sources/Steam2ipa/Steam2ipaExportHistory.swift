@@ -1,6 +1,6 @@
 import Foundation
 
-struct SteamVaultExportRecord: Codable, Identifiable {
+struct Steam2ipaExportRecord: Codable, Identifiable {
     var id: UUID
     let folderName: String
     let fileCount: Int
@@ -16,16 +16,16 @@ struct SteamVaultExportRecord: Codable, Identifiable {
     }
 }
 
-enum SteamVaultExportHistory {
-    private static let key = "steamvault.export.history.v1"
+enum Steam2ipaExportHistory {
+    private static let key = "steam2ipa.export.history.v1"
 
-    static func load() -> [SteamVaultExportRecord] {
+    static func load() -> [Steam2ipaExportRecord] {
         guard let data = UserDefaults.standard.data(forKey: key), data.count <= 64 * 1024,
-              let records = try? JSONDecoder().decode([SteamVaultExportRecord].self, from: data) else { return [] }
+              let records = try? JSONDecoder().decode([Steam2ipaExportRecord].self, from: data) else { return [] }
         return records
     }
 
-    static func append(_ record: SteamVaultExportRecord) {
+    static func append(_ record: Steam2ipaExportRecord) {
         var records = load()
         records.append(record)
         if records.count > 50 { records.removeFirst(records.count - 50) }
