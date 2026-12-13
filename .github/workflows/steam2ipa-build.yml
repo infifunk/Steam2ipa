@@ -22,7 +22,7 @@ jobs:
 
       - name: Read app version
         run: |
-          APP_VERSION="$(grep -m1 'MARKETING_VERSION:' project.yml | sed -E 's/.*"([^"]+)".*/\\1/')"
+          APP_VERSION="$(awk -F'"' '/MARKETING_VERSION:/ {print $2; exit}' project.yml)"
           if [[ -z "$APP_VERSION" ]]; then
             echo "::error::Could not read MARKETING_VERSION from project.yml"
             exit 1
@@ -43,6 +43,17 @@ jobs:
 
       - name: Install XcodeGen
         run: brew install xcodegen
+
+      - name: Normalize app icon
+        run: |
+          ICON_PATH="Sources/Steam2ipa/Assets.xcassets/AppIcon.appiconset/AppIcon.png"
+          if [[ ! -f "$ICON_PATH" ]]; then
+            echo "::error::Steam2ipa app icon is missing"
+            exit 1
+          fi
+          sips -s format png -z 1024 1024 "$ICON_PATH" --out "$RUNNER_TEMP/Steam2ipa-AppIcon.png" >/dev/null
+          mv "$RUNNER_TEMP/Steam2ipa-AppIcon.png" "$ICON_PATH"
+          sips -g pixelWidth -g pixelHeight "$ICON_PATH"
 
       - name: Generate Xcode project
         run: xcodegen generate
