@@ -13,14 +13,14 @@
       "developerName": "infifunk",
       "subtitle": "Steam library and game-file manager",
       "localizedDescription": "Download and manage game files from your own Steam library, validate archives, and manage local storage. Steam2ipa does not emulate or run PC games.",
-      "iconURL": "https://raw.githubusercontent.com/infifunk/Steam2ipa/main/Sources/SteamVault/Assets.xcassets/AppIcon.appiconset/AppIcon.PNG",
+      "iconURL": "https://raw.githubusercontent.com/infifunk/Steam2ipa/main/Sources/Steam2ipa/Assets.xcassets/AppIcon.appiconset/AppIcon.PNG",
       "screenshotURLs": [
-        "https://raw.githubusercontent.com/infifunk/Steam2ipa/main/screenshots/steamvault-1.png",
-        "https://raw.githubusercontent.com/infifunk/Steam2ipa/main/screenshots/steamvault-2.png",
-        "https://raw.githubusercontent.com/infifunk/Steam2ipa/main/screenshots/steamvault-3.png",
-        "https://raw.githubusercontent.com/infifunk/Steam2ipa/main/screenshots/steamvault-4.png",
-        "https://raw.githubusercontent.com/infifunk/Steam2ipa/main/screenshots/steamvault-5.png",
-        "https://raw.githubusercontent.com/infifunk/Steam2ipa/main/screenshots/steamvault-6.png"
+        "https://raw.githubusercontent.com/infifunk/Steam2ipa/main/screenshots/steam2ipa-1.png",
+        "https://raw.githubusercontent.com/infifunk/Steam2ipa/main/screenshots/steam2ipa-2.png",
+        "https://raw.githubusercontent.com/infifunk/Steam2ipa/main/screenshots/steam2ipa-3.png",
+        "https://raw.githubusercontent.com/infifunk/Steam2ipa/main/screenshots/steam2ipa-4.png",
+        "https://raw.githubusercontent.com/infifunk/Steam2ipa/main/screenshots/steam2ipa-5.png",
+        "https://raw.githubusercontent.com/infifunk/Steam2ipa/main/screenshots/steam2ipa-6.png"
       ],
       "tintColor": "#66C0F4",
       "category": "utilities",
@@ -34,7 +34,7 @@
           "buildVersion": "1",
           "date": "2026-12-13T02:26:04Z",
           "localizedDescription": "# Steam2ipa v0.2.18 Update\r\n\r\n## New Features\r\n* Performance Page - Just like debug overlay, but a dedicated page.\r\n* Memory usage slider. You can now manually adjust the amount of memory Steam2ipa is now allowed to use. Some paths still use safe values so they don’t break.\r\n\r\n## Fixes & Improvements\r\n* Refined update page. Normal text boxes were deploying off view.\r\n* Tables were structured incorrectly.\r\n\r\n### Steam2ipa will continuously update to improve user experience. We hope you enjoy our app!",
-          "downloadURL": "https://github.com/infifunk/Steam2ipa/releases/download/v0.2.18/SteamVault-0.2.18.ipa",
+          "downloadURL": "https://github.com/infifunk/Steam2ipa/releases/download/v0.2.18/Steam2ipa-0.2.18.ipa",
           "size": 2883296,
           "minOSVersion": "17.0",
           "sha256": "7bdc57e456cf4c79afa1c86ceb249e62def2a146804c7aec5a572b1abb76da5e"
