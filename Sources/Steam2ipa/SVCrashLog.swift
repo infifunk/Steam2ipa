@@ -58,7 +58,7 @@ enum SVCrashLog {
                 .appendingPathComponent("Steam2ipa-log.txt")
             let priorLog = (try? String(contentsOf: diagnosticURL, encoding: .utf8)) ?? "No diagnostic log was persisted."
             let report = [
-                "STEAMVAULT INTERRUPTED ZIP VALIDATION",
+                "STEAM2IPA INTERRUPTED ZIP VALIDATION",
                 "Detected: \(ISO8601DateFormatter().string(from: Date()))",
                 "Started: \(ISO8601DateFormatter().string(from: state.startedAt))",
                 "Archive: \(state.archive)",
@@ -71,7 +71,7 @@ enum SVCrashLog {
                 "",
                 "Termination reason: Unknown. This confirms validation was left unfinished; it does not prove a crash or memory-pressure termination.",
                 "",
-                "PREVIOUS STEAMVAULT LOG",
+                "PREVIOUS STEAM2IPA LOG",
                 priorLog
             ].joined(separator: "\n")
             try? report.write(to: logURL, atomically: true, encoding: .utf8)
@@ -87,7 +87,7 @@ enum SVCrashLog {
             .appendingPathComponent("GameExport-log.txt")
         let priorExportLog = (try? String(contentsOf: diagnosticURL, encoding: .utf8)) ?? "No export log was persisted."
         let report = [
-            "STEAMVAULT INTERRUPTED EXPORT REPORT",
+            "STEAM2IPA INTERRUPTED EXPORT REPORT",
             "Detected: \(ISO8601DateFormatter().string(from: Date()))",
             "Started: \(ISO8601DateFormatter().string(from: state.startedAt))",
             "Source folder: \(state.sourceFolder)",
