@@ -47,7 +47,7 @@ struct DepotManifest {
     /// 8-byte binary header before the ContentManifestPayload protobuf, and
     /// filenames may be base64(AES-CBC depot-key) — pass depotKey to decode them.
     static func parse(depotID: UInt32, manifestGID: UInt64, data: Data, depotKey: Data? = nil) throws -> DepotManifest {
-        guard data.count >= 4, data.count <= SteamVaultPerformanceBudget.manifestPayloadLimitBytes else {
+        guard data.count >= 4, data.count <= Steam2ipaPerformanceBudget.manifestPayloadLimitBytes else {
             throw SteamError.manifestFetchFailed("Manifest data too small")
         }
 
