@@ -3,7 +3,7 @@ import UIKit
 import UniformTypeIdentifiers
 
 // Version Identifier
-private let steamVaultDisplayVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "Unknown"
+private let steam2ipaDisplayVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "Unknown"
 
 private enum VaultTab: Hashable { case library, downloads, zipValidator, storage, settings }
 private enum VaultTheme: String, CaseIterable, Identifiable {
@@ -35,10 +35,10 @@ private enum VaultVisualTheme: String, CaseIterable, Identifiable {
 
 struct ContentView: View {
     @StateObject private var library = SteamLibraryViewModel()
-    @AppStorage("steamvault.appearance") private var theme = VaultTheme.system.rawValue
-    @AppStorage("steamvault.visualTheme") private var visualTheme = VaultVisualTheme.steam.rawValue
-    @AppStorage("steamvault.navigationStyle") private var navigationStyle = "Tabs"
-    @AppStorage("steamvault.onboarding.completed") private var onboardingCompleted = false
+    @AppStorage("steam2ipa.appearance") private var theme = VaultTheme.system.rawValue
+    @AppStorage("steam2ipa.visualTheme") private var visualTheme = VaultVisualTheme.steam.rawValue
+    @AppStorage("steam2ipa.navigationStyle") private var navigationStyle = "Tabs"
+    @AppStorage("steam2ipa.onboarding.completed") private var onboardingCompleted = false
     @Environment(\.colorScheme) private var colorScheme
     @State private var tab: VaultTab = .library
     @State private var search = ""
@@ -48,15 +48,15 @@ struct ContentView: View {
     @State private var isNavigationTrayOpen = false
     @State private var debugOverlayPosition = CGPoint(x: 112, y: 112)
     @State private var debugOverlayGrabOffset: CGPoint?
-    @AppStorage("steamvault.update.cachedRelease") private var cachedUpdateJSON = ""
-    @AppStorage("steamvault.update.dismissedRelease") private var dismissedUpdateID = ""
+    @AppStorage("steam2ipa.update.cachedRelease") private var cachedUpdateJSON = ""
+    @AppStorage("steam2ipa.update.dismissedRelease") private var dismissedUpdateID = ""
 
-    private var cachedUpdateRelease: SteamVaultSourceVersion? {
+    private var cachedUpdateRelease: Steam2ipaSourceVersion? {
         guard let data = cachedUpdateJSON.data(using: .utf8) else { return nil }
-        return try? JSONDecoder().decode(SteamVaultSourceVersion.self, from: data)
+        return try? JSONDecoder().decode(Steam2ipaSourceVersion.self, from: data)
     }
 
-    private func isCachedUpdateAvailable(_ release: SteamVaultSourceVersion) -> Bool {
+    private func isCachedUpdateAvailable(_ release: Steam2ipaSourceVersion) -> Bool {
         let installed = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.0.0"
         let lhs = release.version.split(separator: ".").compactMap { Int($0) }
         let rhs = installed.split(separator: ".").compactMap { Int($0) }
@@ -68,7 +68,7 @@ struct ContentView: View {
         return false
     }
 
-    @AppStorage("steamvault.debug.overlay.enabled") private var debugOverlayEnabled = false
+    @AppStorage("steam2ipa.debug.overlay.enabled") private var debugOverlayEnabled = false
 
     private var scheme: ColorScheme? { VaultTheme(rawValue: theme)?.scheme }
     private var accentColor: Color {
@@ -84,7 +84,7 @@ struct ContentView: View {
     var body: some View {
         Group {
             if !onboardingCompleted {
-                SteamVaultOnboardingView(
+                Steam2ipaOnboardingView(
                     appearance: $theme,
                     visualTheme: $visualTheme,
                     loggingEnabled: Binding(
@@ -267,10 +267,10 @@ struct ContentView: View {
         }
     }
 
-    private var cachedUpdateBanner: SteamVaultSourceVersion? {
+    private var cachedUpdateBanner: Steam2ipaSourceVersion? {
         guard !cachedUpdateJSON.isEmpty,
               let data = cachedUpdateJSON.data(using: .utf8),
-              let update = try? JSONDecoder().decode(SteamVaultSourceVersion.self, from: data),
+              let update = try? JSONDecoder().decode(Steam2ipaSourceVersion.self, from: data),
               isCachedUpdateAvailable(update),
               dismissedUpdateID != update.id else { return nil }
         return update
@@ -381,13 +381,13 @@ struct ContentView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .frame(maxWidth: .infinity)
-        .background(SteamVaultBackdrop())
+        .background(Steam2ipaBackdrop())
         .refreshable { await library.refresh() }
     }
 }
 
 
-private struct SteamVaultOnboardingView: View {
+private struct Steam2ipaOnboardingView: View {
     @Binding var appearance: String
     @Binding var visualTheme: String
     @Binding var loggingEnabled: Bool
@@ -403,7 +403,7 @@ private struct SteamVaultOnboardingView: View {
 
     var body: some View {
         ZStack {
-            SteamVaultBackdrop()
+            Steam2ipaBackdrop()
             VStack(spacing: 0) {
                 HStack {
                     Text("STEAM2IPA")
@@ -564,9 +564,9 @@ private struct SteamVaultOnboardingView: View {
 }
 
 
-struct SteamVaultBackdrop: View {
+struct Steam2ipaBackdrop: View {
     @Environment(\.colorScheme) private var colorScheme
-    @AppStorage("steamvault.visualTheme") private var visualTheme = VaultVisualTheme.steam.rawValue
+    @AppStorage("steam2ipa.visualTheme") private var visualTheme = VaultVisualTheme.steam.rawValue
 
     private var selectedTheme: VaultVisualTheme { VaultVisualTheme(rawValue: visualTheme) ?? .steam }
     private var isDark: Bool { colorScheme == .dark }
@@ -858,7 +858,7 @@ private struct GameScreen: View {
             }
             .padding(18)
         }
-        .background(SteamVaultBackdrop())
+        .background(Steam2ipaBackdrop())
         .navigationTitle(app.name).navigationBarTitleDisplayMode(.inline)
     }
 }
@@ -946,7 +946,7 @@ private struct DownloadsScreen: View {
             }
         }
         .scrollContentBackground(.hidden)
-        .background(SteamVaultBackdrop())
+        .background(Steam2ipaBackdrop())
     }
 }
 
@@ -1212,7 +1212,7 @@ private struct AccountScreen: View {
             }
         }
         .scrollContentBackground(.hidden)
-        .background(SteamVaultBackdrop())
+        .background(Steam2ipaBackdrop())
         .navigationTitle("Steam Account").navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $showingSignIn) { SteamSignInSheet() }
     }
@@ -1223,8 +1223,8 @@ private struct SettingsScreen: View {
     @Binding var theme: String
     @Binding var visualTheme: String
     @Binding var navigationStyle: String
-    @AppStorage("steamvault.debug.overlay.enabled") private var debugOverlayEnabled = false
-    @AppStorage("steamvault.debug.silentAudio.enabled") private var silentAudioEnabled = false
+    @AppStorage("steam2ipa.debug.overlay.enabled") private var debugOverlayEnabled = false
+    @AppStorage("steam2ipa.debug.silentAudio.enabled") private var silentAudioEnabled = false
     private func softReset() {
         SteamSignIn.signOut()
         library.resetInMemoryState()
@@ -1235,7 +1235,7 @@ private struct SettingsScreen: View {
         theme = VaultTheme.system.rawValue
         visualTheme = VaultVisualTheme.steam.rawValue
         navigationStyle = "Tabs"
-        UserDefaults.standard.set(false, forKey: "steamvault.onboarding.completed")
+        UserDefaults.standard.set(false, forKey: "steam2ipa.onboarding.completed")
     }
 
     var body: some View {
@@ -1336,16 +1336,16 @@ private struct SettingsScreen: View {
             }
             Section {
                 NavigationLink {
-                    SteamVaultUpdatesScreen()
+                    Steam2ipaUpdatesScreen()
                 } label: {
-                    LabeledContent("Version", value: steamVaultDisplayVersion)
+                    LabeledContent("Version", value: steam2ipaDisplayVersion)
                 }
                 Text("Steam2ipa is independent and is not affiliated with Valve.")
                     .font(.footnote).foregroundStyle(.secondary)
             }
         }
         .scrollContentBackground(.hidden)
-        .background(SteamVaultBackdrop())
+        .background(Steam2ipaBackdrop())
     }
 }
 
@@ -1418,7 +1418,7 @@ private struct InternalStorageScreen: View {
             }
         }
         .scrollContentBackground(.hidden)
-        .background(SteamVaultBackdrop())
+        .background(Steam2ipaBackdrop())
         .navigationTitle("Storage")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear(perform: refreshStorage)
@@ -1482,9 +1482,9 @@ private struct InternalStorageScreen: View {
         if let bundleID = Bundle.main.bundleIdentifier {
             UserDefaults.standard.removePersistentDomain(forName: bundleID)
         }
-        UserDefaults.standard.set("System", forKey: "steamvault.appearance")
-        UserDefaults.standard.set(VaultVisualTheme.steam.rawValue, forKey: "steamvault.visualTheme")
-        UserDefaults.standard.set("Tabs", forKey: "steamvault.navigationStyle")
+        UserDefaults.standard.set("System", forKey: "steam2ipa.appearance")
+        UserDefaults.standard.set(VaultVisualTheme.steam.rawValue, forKey: "steam2ipa.visualTheme")
+        UserDefaults.standard.set("Tabs", forKey: "steam2ipa.navigationStyle")
         message = "Steam2ipa has been reset. The app remains installed."
         refreshStorage()
     }
@@ -1581,7 +1581,7 @@ private struct GameFilesBrowserScreen: View {
     @State private var searchText = ""
     @State private var sortBySize = false
     @State private var showingExportHistory = false
-    @State private var exportHistory: [SteamVaultExportRecord] = []
+    @State private var exportHistory: [Steam2ipaExportRecord] = []
 
     private var visibleEntries: [URL] {
         let filtered = entries.filter { searchText.isEmpty || $0.lastPathComponent.localizedCaseInsensitiveContains(searchText) }
@@ -1650,7 +1650,7 @@ private struct GameFilesBrowserScreen: View {
                     }
                 }
                 .scrollContentBackground(.hidden)
-                .background(SteamVaultBackdrop())
+                .background(Steam2ipaBackdrop())
                 .searchable(text: $searchText, prompt: "Search files and folders")
                 .onAppear(perform: loadEntries)
                 .onChange(of: refreshID) { _, _ in loadEntries() }
@@ -1658,7 +1658,7 @@ private struct GameFilesBrowserScreen: View {
                 ContentUnavailableView("Storage unavailable", systemImage: "folder.badge.questionmark")
             }
         }
-        .background(SteamVaultBackdrop())
+        .background(Steam2ipaBackdrop())
         .navigationTitle("Game Files")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -1678,7 +1678,7 @@ private struct GameFilesBrowserScreen: View {
                         Button(sortBySize ? "Sort by name" : "Sort by size") { sortBySize.toggle(); sortByType = false }
                         Button(sortByType ? "Sort by name" : "Sort by file type") { sortByType.toggle(); sortBySize = false }
                         Button("Export history") {
-                            exportHistory = SteamVaultExportHistory.load()
+                            exportHistory = Steam2ipaExportHistory.load()
                             showingExportHistory = true
                         }
                         Button { refreshID = UUID() } label: { Label("Refresh files", systemImage: "arrow.clockwise") }
@@ -1834,7 +1834,7 @@ private struct GameFilesBrowserScreen: View {
         Task {
             do {
                 try await Task.detached(priority: .userInitiated) {
-                    try SteamVaultZip.create(from: selectedFolder, to: destination) { update in
+                    try Steam2ipaZip.create(from: selectedFolder, to: destination) { update in
                         Task { @MainActor in
                             exportPhase = update.phase
                             exportFraction = update.fraction
@@ -1852,7 +1852,7 @@ private struct GameFilesBrowserScreen: View {
                     .flatMap { Int($0.split(separator: ":").last?.trimmingCharacters(in: .whitespaces) ?? "") } ?? exportTotalFiles
                 let sourceBytes = reportLines.first(where: { $0.hasPrefix("Source bytes:") })
                     .flatMap { Int64($0.split(separator: ":").last?.trimmingCharacters(in: .whitespaces) ?? "") } ?? 0
-                SteamVaultExportHistory.append(SteamVaultExportRecord(folderName: selectedFolder.lastPathComponent,
+                Steam2ipaExportHistory.append(Steam2ipaExportRecord(folderName: selectedFolder.lastPathComponent,
                     fileCount: verifiedCount, totalBytes: sourceBytes, date: Date()))
                 SteamLog.event(code: "EXPORT-002", message: "Verified ZIP ready; presenting iOS export picker")
                 archiveURL = destination
@@ -1961,7 +1961,7 @@ private struct FileBrowserDirectoryView: View {
             }
         }
         .scrollContentBackground(.hidden)
-        .background(SteamVaultBackdrop())
+        .background(Steam2ipaBackdrop())
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
         .searchable(text: $searchText, prompt: "Search this folder")
@@ -2094,7 +2094,7 @@ private struct FileBrowserFileDetailScreen: View {
             }
         }
         .scrollContentBackground(.hidden)
-        .background(SteamVaultBackdrop())
+        .background(Steam2ipaBackdrop())
         .navigationTitle(fileURL.lastPathComponent)
         .navigationBarTitleDisplayMode(.inline)
         .task { loadTextPreview() }
@@ -2268,7 +2268,7 @@ private struct ZIPValidatorScreen: View {
             }
         }
         .scrollContentBackground(.hidden)
-        .background(SteamVaultBackdrop())
+        .background(Steam2ipaBackdrop())
         .sheet(isPresented: $isImporting) {
             ZipImportDocumentPicker { url in
                 isImporting = false
@@ -2326,7 +2326,7 @@ private struct DiagnosticsLogScreen: View {
                 .frame(maxWidth: .infinity, alignment: .center)
             }
         }
-        .scrollContentBackground(.hidden).background(SteamVaultBackdrop())
+        .scrollContentBackground(.hidden).background(Steam2ipaBackdrop())
         .navigationTitle("Diagnostics").navigationBarTitleDisplayMode(.inline)
         .confirmationDialog("Delete all diagnostic logs?", isPresented: $showingClearConfirmation, titleVisibility: .visible) {
             Button("Delete Logs", role: .destructive) {
