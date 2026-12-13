@@ -13,11 +13,11 @@
 
 > **Steam2ipa downloads game files. It does not run PC games, emulate Windows, use JIT, or convert games into native iOS apps.**
 
-## Current release
+## Current version
 
-**v0.2.19 (rebrand build)** · [Latest released IPA (v0.2.18)](https://github.com/infifunk/Steam2ipa/releases/download/v0.2.18/SteamVault-0.2.18.ipa) · [Release notes](https://github.com/infifunk/Steam2ipa/releases/tag/v0.2.18) · [Full changelog](https://github.com/infifunk/Steam2ipa/compare/v0.2.17...v0.2.18) · [All releases](https://github.com/infifunk/Steam2ipa/releases)
+**v0.2.19 (current build; not yet published)** · [Latest published IPA (v0.2.18)](https://github.com/infifunk/Steam2ipa/releases/download/v0.2.18/SteamVault-0.2.18.ipa) · [Upcoming release notes](https://github.com/infifunk/Steam2ipa/releases/tag/v0.2.19) · [Changelog since v0.2.18](https://github.com/infifunk/Steam2ipa/compare/v0.2.18...v0.2.19) · [All releases](https://github.com/infifunk/Steam2ipa/releases)
 
-The published IPA is unsigned and must be signed with a compatible method before installation. The app identity now uses `com.infifunk.steam2ipa`; users moving from the previous app identity must install it as a new app and sign in again. Local files and Keychain credentials are not migrated between bundle identifiers.
+The v0.2.19 build is not published yet. Until its release is published, the v0.2.18 IPA above remains the latest downloadable release. The published IPA is unsigned and must be signed with a compatible method before installation. The app identity now uses `com.infifunk.steam2ipa`; users moving from the previous app identity must install it as a new app and sign in again. Local files and Keychain credentials are not migrated between bundle identifiers.
 
 ## Features
 
