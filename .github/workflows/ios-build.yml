@@ -1,7 +1,7 @@
-name: iOS Build
+name: Steam2ipa iOS Build
 
 concurrency:
-  group: steamvault-ios-${{ github.ref }}
+  group: steam2ipa-ios-${{ github.ref }}
   cancel-in-progress: true
 
 on:
@@ -13,6 +13,7 @@ permissions:
 
 jobs:
   build:
+    name: Build Steam2ipa IPA
     runs-on: macos-26
     timeout-minutes: 45
     steps:
@@ -21,13 +22,13 @@ jobs:
 
       - name: Read app version
         run: |
-          APP_VERSION="$(grep -m1 'MARKETING_VERSION:' project.yml | sed -E 's/.*"([^"]+)".*/\1/')"
+          APP_VERSION="$(grep -m1 'MARKETING_VERSION:' project.yml | sed -E 's/.*"([^"]+)".*/\\1/')"
           if [[ -z "$APP_VERSION" ]]; then
             echo "::error::Could not read MARKETING_VERSION from project.yml"
             exit 1
           fi
           echo "APP_VERSION=$APP_VERSION" >> "$GITHUB_ENV"
-          echo "Building SteamVault $APP_VERSION"
+          echo "Building Steam2ipa $APP_VERSION"
 
       - name: Select Xcode 26
         run: |
@@ -49,8 +50,8 @@ jobs:
       - name: Build iOS Simulator app
         run: |
           xcodebuild \
-            -project SteamVault.xcodeproj \
-            -scheme SteamVault \
+            -project Steam2ipa.xcodeproj \
+            -scheme Steam2ipa \
             -sdk iphonesimulator \
             -configuration Debug \
             CODE_SIGNING_ALLOWED=NO \
@@ -59,30 +60,30 @@ jobs:
       - name: Archive for physical iOS devices (unsigned)
         run: |
           xcodebuild \
-            -project SteamVault.xcodeproj \
-            -scheme SteamVault \
+            -project Steam2ipa.xcodeproj \
+            -scheme Steam2ipa \
             -sdk iphoneos \
             -configuration Release \
             -destination 'generic/platform=iOS' \
-            -archivePath "$RUNNER_TEMP/SteamVault-nightly.xcarchive" \
+            -archivePath "$RUNNER_TEMP/Steam2ipa-nightly.xcarchive" \
             CODE_SIGNING_ALLOWED=NO \
             archive
 
       - name: Package unsigned IPA
         run: |
-          APP_PATH="$RUNNER_TEMP/SteamVault-nightly.xcarchive/Products/Applications/SteamVault.app"
+          APP_PATH="$RUNNER_TEMP/Steam2ipa-nightly.xcarchive/Products/Applications/Steam2ipa.app"
           test -d "$APP_PATH"
           mkdir -p "$RUNNER_TEMP/ipa/Payload"
-          cp -R "$APP_PATH" "$RUNNER_TEMP/ipa/Payload/SteamVault.app"
+          cp -R "$APP_PATH" "$RUNNER_TEMP/ipa/Payload/Steam2ipa.app"
           cd "$RUNNER_TEMP/ipa"
-          /usr/bin/zip -qry "$GITHUB_WORKSPACE/SteamVault-$APP_VERSION.ipa" Payload
-          test -s "$GITHUB_WORKSPACE/SteamVault-$APP_VERSION.ipa"
+          /usr/bin/zip -qry "$GITHUB_WORKSPACE/Steam2ipa-$APP_VERSION.ipa" Payload
+          test -s "$GITHUB_WORKSPACE/Steam2ipa-$APP_VERSION.ipa"
 
-      - name: Upload SteamVault IPA
+      - name: Upload Steam2ipa IPA
         uses: actions/upload-artifact@v4
         with:
-          name: SteamVault
-          path: SteamVault-*.ipa
+          name: Steam2ipa
+          path: Steam2ipa-*.ipa
           if-no-files-found: error
           retention-days: 1
 
