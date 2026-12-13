@@ -2,7 +2,7 @@ import Foundation
 import CryptoKit
 import Darwin
 
-struct SteamVaultZipProgress: Sendable {
+struct Steam2ipaZipProgress: Sendable {
     let phase: String
     let completed: Int64
     let total: Int64
@@ -12,7 +12,7 @@ struct SteamVaultZipProgress: Sendable {
     var fraction: Double { total > 0 ? min(1, Double(completed) / Double(total)) : 0 }
 }
 
-enum SteamVaultZipError: LocalizedError {
+enum Steam2ipaZipError: LocalizedError {
     case archiveTooLarge
     case insufficientStorage
     case unreadableFile(String)
@@ -25,18 +25,18 @@ enum SteamVaultZipError: LocalizedError {
         case .insufficientStorage: return "Not enough free storage to safely create this ZIP. Free up space and try again."
         case .unreadableFile(let name): return "Couldn't read \(name) while creating the ZIP."
         case .verificationFailed(let name): return "ZIP verification failed for \(name). The archive will not be exported."
-        case .memoryLimitExceeded(let bytes): return "Export paused because SteamVault reached its configured Performance memory safety limit (\(bytes / 1_048_576) MiB). Retry after closing other apps."
+        case .memoryLimitExceeded(let bytes): return "Export paused because Steam2ipa reached its configured Performance memory safety limit (\(bytes / 1_048_576) MiB). Retry after closing other apps."
         }
     }
 }
 
 /// Creates an uncompressed ZIP64 archive and validates each file's archived
 /// CRC immediately after that file is written.
-enum SteamVaultZip {
+enum Steam2ipaZip {
     // Keep transient ZIP buffers small. The exporter is disk-backed and must not
     // scale its resident memory with the size of the game folder.
-    private static var chunkSize: Int { SteamVaultPerformanceBudget.ioBufferBytes }
-    private static var memorySafetyLimit: UInt64 { SteamVaultPerformanceBudget.exportFootprintLimit }
+    private static var chunkSize: Int { Steam2ipaPerformanceBudget.ioBufferBytes }
+    private static var memorySafetyLimit: UInt64 { Steam2ipaPerformanceBudget.exportFootprintLimit }
     private static let memoryLogInterval: UInt64 = 64 * 1024 * 1024
 
     private struct Entry: Codable {
@@ -62,28 +62,28 @@ enum SteamVaultZip {
     }
 
     static func create(from folder: URL, to destination: URL,
-                        progress: @Sendable (SteamVaultZipProgress) -> Void = { _ in }) throws {
+                        progress: @Sendable (Steam2ipaZipProgress) -> Void = { _ in }) throws {
         let fm = FileManager.default
         let root = folder.standardizedFileURL
         SteamLog.event(code: "ZIP-001", message: "Game export ZIP scan started")
         guard let enumerator = fm.enumerator(at: root,
             includingPropertiesForKeys: [.isDirectoryKey, .fileSizeKey],
             options: [.skipsHiddenFiles]) else {
-            throw SteamVaultZipError.unreadableFile(root.lastPathComponent)
+            throw Steam2ipaZipError.unreadableFile(root.lastPathComponent)
         }
 
         var totalBytes: Int64 = 0
         var expectedFiles = 0
         var expectedPaths = Set<String>()
-        progress(SteamVaultZipProgress(phase: "Scanning files", completed: 0, total: 1,
+        progress(Steam2ipaZipProgress(phase: "Scanning files", completed: 0, total: 1,
                                        completedFiles: 0, totalFiles: 0, currentFile: ""))
         while let url = enumerator.nextObject() as? URL {
             let values = try url.resourceValues(forKeys: [.isDirectoryKey, .fileSizeKey])
             if values.isDirectory != true {
-                guard expectedFiles < 200_000 else { throw SteamVaultZipError.archiveTooLarge }
+                guard expectedFiles < 200_000 else { throw Steam2ipaZipError.archiveTooLarge }
                 let fileBytes = Int64(values.fileSize ?? 0)
                 let (nextTotal, overflow) = totalBytes.addingReportingOverflow(fileBytes)
-                guard !overflow, nextTotal >= 0 else { throw SteamVaultZipError.archiveTooLarge }
+                guard !overflow, nextTotal >= 0 else { throw Steam2ipaZipError.archiveTooLarge }
                 totalBytes = nextTotal
                 expectedFiles += 1
                 expectedPaths.insert(String(url.standardizedFileURL.path.dropFirst(root.path.count)))
@@ -94,7 +94,7 @@ enum SteamVaultZip {
         var resumeState: ResumeJournal?
         if let journalAttributes = try? fm.attributesOfItem(atPath: journalURL.path),
            let journalSize = journalAttributes[.size] as? NSNumber,
-           journalSize.uint64Value <= UInt64(SteamVaultPerformanceBudget.manifestPayloadLimitBytes),
+           journalSize.uint64Value <= UInt64(Steam2ipaPerformanceBudget.manifestPayloadLimitBytes),
            let data = try? Data(contentsOf: journalURL),
            let saved = try? JSONDecoder().decode(ResumeJournal.self, from: data),
            saved.entries.count <= 200_000, saved.completedPaths.count <= 200_000,
@@ -120,20 +120,20 @@ enum SteamVaultZip {
             SteamLog.event(code: "ZIP-SPACE", severity: .error,
                 message: "Insufficient free storage for ZIP export")
             SteamLog.flush()
-            throw SteamVaultZipError.insufficientStorage
+            throw Steam2ipaZipError.insufficientStorage
         }
-        progress(SteamVaultZipProgress(phase: "Preparing archive", completed: 0, total: max(totalBytes, 1),
+        progress(Steam2ipaZipProgress(phase: "Preparing archive", completed: 0, total: max(totalBytes, 1),
                                        completedFiles: 0, totalFiles: expectedFiles, currentFile: ""))
         guard let writerEnumerator = fm.enumerator(at: root,
             includingPropertiesForKeys: [.isDirectoryKey, .fileSizeKey],
             options: [.skipsHiddenFiles]) else {
-            throw SteamVaultZipError.unreadableFile(root.lastPathComponent)
+            throw Steam2ipaZipError.unreadableFile(root.lastPathComponent)
         }
         if resumeState == nil {
             try? fm.removeItem(at: destination)
             try? fm.removeItem(at: journalURL)
             guard fm.createFile(atPath: destination.path, contents: Data()) else {
-                throw SteamVaultZipError.unreadableFile(destination.lastPathComponent)
+                throw Steam2ipaZipError.unreadableFile(destination.lastPathComponent)
             }
         } else {
             SteamLog.event(code: "ZIP-RESUME", message: "Resuming interrupted ZIP export",
@@ -159,7 +159,7 @@ enum SteamVaultZip {
             SteamLog.event(code: "ZIP-003", message: resumeState == nil
                 ? "Game export ZIP creation started" : "Game export ZIP resumed",
                 details: "total_bytes=\(totalBytes), completed_bytes=\(processedBytes)")
-            progress(SteamVaultZipProgress(
+            progress(Steam2ipaZipProgress(
                 phase: resumeState == nil ? "Creating & verifying ZIP" : "Resuming ZIP export",
                 completed: processedBytes, total: max(totalBytes, 1),
                 completedFiles: verifiedFiles, totalFiles: expectedFiles, currentFile: ""))
@@ -176,7 +176,7 @@ enum SteamVaultZip {
                     .trimmingCharacters(in: CharacterSet(charactersIn: "/"))
                 let entryPath = root.lastPathComponent + "/" + relative + (isDirectory ? "/" : "")
                 guard let name = entryPath.data(using: .utf8), name.count <= Int(UInt16.max) else {
-                    throw SteamVaultZipError.unreadableFile(url.lastPathComponent)
+                    throw Steam2ipaZipError.unreadableFile(url.lastPathComponent)
                 }
 
                 let localOffset = offset
@@ -211,7 +211,7 @@ enum SteamVaultZip {
                         let overallBytes = processedBytes + Int64(fileBytes)
                         if fileBytes - lastProgressBytes >= 16 * 1024 * 1024 {
                             lastProgressBytes = fileBytes
-                            progress(SteamVaultZipProgress(phase: "Creating & verifying ZIP",
+                            progress(Steam2ipaZipProgress(phase: "Creating & verifying ZIP",
                                 completed: overallBytes, total: max(totalBytes, 1),
                                 completedFiles: verifiedFiles, totalFiles: expectedFiles,
                                 currentFile: relative))
@@ -224,7 +224,7 @@ enum SteamVaultZip {
                                     message: "ZIP export paused at memory safety limit",
                                     details: "resident_bytes=\(resident), file=\(relative), file_bytes=\(fileBytes)")
                                 SteamLog.flush()
-                                throw SteamVaultZipError.memoryLimitExceeded(resident)
+                                throw Steam2ipaZipError.memoryLimitExceeded(resident)
                             }
                             SVCrashLog.updateExport(currentFile: relative,
                                 completedBytes: overallBytes, completedFiles: verifiedFiles)
@@ -241,7 +241,7 @@ enum SteamVaultZip {
                     // Verify the actual archived bytes before proceeding.
                     let archived = try checksum(handle: output, offset: dataOffset, size: size)
                     guard archived.crc == crc, archived.sha256 == copied.sha256 else {
-                        throw SteamVaultZipError.verificationFailed(url.lastPathComponent)
+                        throw Steam2ipaZipError.verificationFailed(url.lastPathComponent)
                     }
 
                     var descriptor = Data()
@@ -260,7 +260,7 @@ enum SteamVaultZip {
                     SteamLog.event(code: "ZIP-FILE", message: "ZIP file completed and verified",
                         details: "file=\(relative), bytes=\(size), completed=\(verifiedFiles)/\(expectedFiles)")
                     SteamLog.flush()
-                    progress(SteamVaultZipProgress(phase: "Creating & verifying ZIP",
+                    progress(Steam2ipaZipProgress(phase: "Creating & verifying ZIP",
                                                    completed: processedBytes, total: max(totalBytes, 1),
                                                    completedFiles: verifiedFiles, totalFiles: expectedFiles,
                                                    currentFile: relative))
@@ -284,7 +284,7 @@ enum SteamVaultZip {
 
             guard seenPaths == expectedPaths, verifiedFiles == expectedFiles else {
                 let missing = expectedPaths.subtracting(seenPaths).first ?? "source folder changed during export"
-                throw SteamVaultZipError.verificationFailed(missing)
+                throw Steam2ipaZipError.verificationFailed(missing)
             }
             let centralOffset = offset
             for entry in entries {
@@ -341,7 +341,7 @@ enum SteamVaultZip {
             SteamLog.event(code: "ZIP-006", message: "Game export ZIP verification completed", details: "entries=\(entries.count), source_bytes=\(totalBytes)")
             let reportURL = destination.deletingPathExtension().appendingPathExtension("verification.txt")
             var report = [
-                "STEAMVAULT EXPORT VERIFICATION",
+                "STEAM2IPA EXPORT VERIFICATION",
                 "Result: PASS",
                 "Verified files: \(verifiedFiles)",
                 "Missing files: 0",
@@ -359,7 +359,7 @@ enum SteamVaultZip {
             try report.joined(separator: "\n").write(to: reportURL, atomically: true, encoding: .utf8)
             try? fm.removeItem(at: journalURL)
             SVCrashLog.finishExport()
-            progress(SteamVaultZipProgress(phase: "Verified", completed: max(totalBytes, 1),
+            progress(Steam2ipaZipProgress(phase: "Verified", completed: max(totalBytes, 1),
                                            total: max(totalBytes, 1), completedFiles: verifiedFiles,
                                            totalFiles: expectedFiles, currentFile: ""))
         } catch {
@@ -385,10 +385,10 @@ enum SteamVaultZip {
             let count = pread(handle.fileDescriptor, buffer, requested, position)
             if count < 0 {
                 if errno == EINTR { continue }
-                throw SteamVaultZipError.verificationFailed("unable to read ZIP data")
+                throw Steam2ipaZipError.verificationFailed("unable to read ZIP data")
             }
             guard count > 0 else {
-                throw SteamVaultZipError.verificationFailed("unexpected end of ZIP")
+                throw Steam2ipaZipError.verificationFailed("unexpected end of ZIP")
             }
             let bytes = UnsafeRawBufferPointer(start: buffer, count: count)
             crc = updateCRC(crc, with: bytes)
@@ -403,7 +403,7 @@ enum SteamVaultZip {
     /// Re-check both the original source files and their completed ZIP payloads
     /// before trusting a checkpoint after an app/process interruption.
     private static func validateResume(_ journal: ResumeJournal, root: URL, archive: URL,
-                                       progress: @Sendable (SteamVaultZipProgress) -> Void) -> Bool {
+                                       progress: @Sendable (Steam2ipaZipProgress) -> Void) -> Bool {
         guard journal.entries.count <= 200_000, journal.completedPaths.count <= 200_000 else { return false }
         do {
             var validatedBytes: Int64 = 0
@@ -439,7 +439,7 @@ enum SteamVaultZip {
                 validatedFiles += 1
                 SVCrashLog.updateExport(currentFile: relative,
                     completedBytes: validatedBytes, completedFiles: validatedFiles)
-                progress(SteamVaultZipProgress(phase: "Validating resume checkpoint",
+                progress(Steam2ipaZipProgress(phase: "Validating resume checkpoint",
                     completed: validatedBytes, total: max(journal.processedBytes, 1),
                     completedFiles: validatedFiles, totalFiles: journal.verifiedFiles,
                     currentFile: relative))
@@ -454,7 +454,7 @@ enum SteamVaultZip {
     private static func copyFile(_ url: URL, to output: FileHandle,
                                  onChunk: (UInt64) throws -> Void) throws -> (size: UInt64, crc: UInt32, sha256: String) {
         let inputFD = open(url.path, O_RDONLY)
-        guard inputFD >= 0 else { throw SteamVaultZipError.unreadableFile(url.lastPathComponent) }
+        guard inputFD >= 0 else { throw Steam2ipaZipError.unreadableFile(url.lastPathComponent) }
         defer { _ = close(inputFD) }
         let buffer = UnsafeMutableRawPointer.allocate(byteCount: chunkSize, alignment: 64)
         defer { buffer.deallocate() }
@@ -466,7 +466,7 @@ enum SteamVaultZip {
             let bytesRead = Darwin.read(inputFD, buffer, chunkSize)
             if bytesRead < 0 {
                 if errno == EINTR { continue }
-                throw SteamVaultZipError.unreadableFile(url.lastPathComponent)
+                throw Steam2ipaZipError.unreadableFile(url.lastPathComponent)
             }
             if bytesRead == 0 { break }
             var written = 0
@@ -474,9 +474,9 @@ enum SteamVaultZip {
                 let count = Darwin.write(output.fileDescriptor, buffer.advanced(by: written), bytesRead - written)
                 if count < 0 {
                     if errno == EINTR { continue }
-                    throw SteamVaultZipError.unreadableFile(url.lastPathComponent)
+                    throw Steam2ipaZipError.unreadableFile(url.lastPathComponent)
                 }
-                if count == 0 { throw SteamVaultZipError.unreadableFile(url.lastPathComponent) }
+                if count == 0 { throw Steam2ipaZipError.unreadableFile(url.lastPathComponent) }
                 written += count
             }
             let bytes = UnsafeRawBufferPointer(start: buffer, count: bytesRead)
@@ -516,7 +516,7 @@ enum SteamVaultZip {
                   fixed.u32(at: 20) == UInt32.max,
                   fixed.u32(at: 24) == UInt32.max,
                   fixed.u32(at: 42) == UInt32.max else {
-                throw SteamVaultZipError.verificationFailed(String(data: entry.name, encoding: .utf8) ?? "central directory")
+                throw Steam2ipaZipError.verificationFailed(String(data: entry.name, encoding: .utf8) ?? "central directory")
             }
             let nameLength = Int(fixed.u16(at: 28))
             let extraLength = Int(fixed.u16(at: 30))
@@ -530,7 +530,7 @@ enum SteamVaultZip {
                   extra.u64(at: 4) == entry.size,
                   extra.u64(at: 12) == entry.size,
                   extra.u64(at: 20) == entry.localOffset else {
-                throw SteamVaultZipError.verificationFailed(String(data: entry.name, encoding: .utf8) ?? "central directory")
+                throw Steam2ipaZipError.verificationFailed(String(data: entry.name, encoding: .utf8) ?? "central directory")
             }
 
             let saved = try archiveHandle.offset()
@@ -550,7 +550,7 @@ enum SteamVaultZip {
                   localExtra.u16(at: 2) == 16,
                   localExtra.u64(at: 4) == 0,
                   localExtra.u64(at: 12) == 0 else {
-                throw SteamVaultZipError.verificationFailed(String(data: entry.name, encoding: .utf8) ?? "local header")
+                throw Steam2ipaZipError.verificationFailed(String(data: entry.name, encoding: .utf8) ?? "local header")
             }
             if hasDescriptor {
                 try archiveHandle.seek(toOffset: entry.dataOffset + entry.size)
@@ -559,7 +559,7 @@ enum SteamVaultZip {
                       descriptor.u32(at: 4) == entry.crc,
                       descriptor.u64(at: 8) == entry.size,
                       descriptor.u64(at: 16) == entry.size else {
-                    throw SteamVaultZipError.verificationFailed(String(data: entry.name, encoding: .utf8) ?? "data descriptor")
+                    throw Steam2ipaZipError.verificationFailed(String(data: entry.name, encoding: .utf8) ?? "data descriptor")
                 }
             }
             try archiveHandle.seek(toOffset: saved)
@@ -569,7 +569,7 @@ enum SteamVaultZip {
 
         let expectedCentralEnd = centralOffset + centralSize
         guard try archiveHandle.offset() == expectedCentralEnd else {
-            throw SteamVaultZipError.verificationFailed("central directory length")
+            throw Steam2ipaZipError.verificationFailed("central directory length")
         }
         try archiveHandle.seek(toOffset: zip64EndOffset)
         let zip64End = try readExact(archiveHandle, count: 56)
@@ -579,14 +579,14 @@ enum SteamVaultZip {
               zip64End.u64(at: 32) == UInt64(entries.count),
               zip64End.u64(at: 40) == centralSize,
               zip64End.u64(at: 48) == centralOffset else {
-            throw SteamVaultZipError.verificationFailed("ZIP64 end record")
+            throw Steam2ipaZipError.verificationFailed("ZIP64 end record")
         }
         let locator = try readExact(archiveHandle, count: 20)
         guard locator.u32(at: 0) == 0x07064b50,
               locator.u32(at: 4) == 0,
               locator.u64(at: 8) == zip64EndOffset,
               locator.u32(at: 16) == 1 else {
-            throw SteamVaultZipError.verificationFailed("ZIP64 locator")
+            throw Steam2ipaZipError.verificationFailed("ZIP64 locator")
         }
         let end = try readExact(archiveHandle, count: 22)
         guard end.u32(at: 0) == 0x06054b50,
@@ -595,17 +595,17 @@ enum SteamVaultZip {
               end.u32(at: 12) == UInt32.max,
               end.u32(at: 16) == UInt32.max,
               end.u16(at: 20) == 0 else {
-            throw SteamVaultZipError.verificationFailed("ZIP end record")
+            throw Steam2ipaZipError.verificationFailed("ZIP end record")
         }
         let archiveLength = try archiveHandle.offset()
         guard archiveLength == zip64EndOffset + 56 + 20 + 22 else {
-            throw SteamVaultZipError.verificationFailed("archive length")
+            throw Steam2ipaZipError.verificationFailed("archive length")
         }
     }
 
     private static func readExact(_ handle: FileHandle, count: Int) throws -> Data {
         let data = try handle.read(upToCount: count) ?? Data()
-        guard data.count == count else { throw SteamVaultZipError.verificationFailed("unexpected end of ZIP") }
+        guard data.count == count else { throw Steam2ipaZipError.verificationFailed("unexpected end of ZIP") }
         return data
     }
 
