@@ -3,8 +3,8 @@ import Foundation
 
 /// Shared application memory-budget policy. Subsystems should consult this
 /// value before growing buffers, caches, or concurrent work.
-enum SteamVaultPerformanceBudget {
-    static let preferenceKey = "steamvault.performance.memoryBudgetBytes"
+enum Steam2ipaPerformanceBudget {
+    static let preferenceKey = "steam2ipa.performance.memoryBudgetBytes"
     static let minimumBytes: UInt64 = 1_073_741_824
 
     static var physicalMemoryBytes: UInt64 {
@@ -110,7 +110,7 @@ enum SteamVaultPerformanceBudget {
         guard supportsMinimumBudget else { return }
         UserDefaults.standard.set(NSNumber(value: min(max(value, minimumBytes), maximumBytes)),
                                   forKey: preferenceKey)
-        NotificationCenter.default.post(name: .steamVaultMemoryBudgetDidChange, object: nil)
+        NotificationCenter.default.post(name: .steam2ipaMemoryBudgetDidChange, object: nil)
     }
 
     static func formatted(_ bytes: UInt64) -> String {
@@ -119,20 +119,20 @@ enum SteamVaultPerformanceBudget {
 }
 
 extension Notification.Name {
-    static let steamVaultMemoryBudgetDidChange = Notification.Name("SteamVaultMemoryBudgetDidChange")
+    static let steam2ipaMemoryBudgetDidChange = Notification.Name("Steam2ipaMemoryBudgetDidChange")
 }
 
 struct PerformanceScreen: View {
-    @AppStorage(SteamVaultPerformanceBudget.preferenceKey) private var memoryBudgetBytes = 0.0
-    @ObservedObject private var telemetry = SteamVaultTelemetry.shared
+    @AppStorage(Steam2ipaPerformanceBudget.preferenceKey) private var memoryBudgetBytes = 0.0
+    @ObservedObject private var telemetry = Steam2ipaTelemetry.shared
 
-    private var physicalRAM: UInt64 { SteamVaultPerformanceBudget.physicalMemoryBytes }
-    private var maximum: UInt64 { SteamVaultPerformanceBudget.maximumBytes }
-    private var minimum: UInt64 { SteamVaultPerformanceBudget.minimumBytes }
-    private var supported: Bool { SteamVaultPerformanceBudget.supportsMinimumBudget }
+    private var physicalRAM: UInt64 { Steam2ipaPerformanceBudget.physicalMemoryBytes }
+    private var maximum: UInt64 { Steam2ipaPerformanceBudget.maximumBytes }
+    private var minimum: UInt64 { Steam2ipaPerformanceBudget.minimumBytes }
+    private var supported: Bool { Steam2ipaPerformanceBudget.supportsMinimumBudget }
     private var selected: UInt64 {
         guard supported else { return 0 }
-        let raw = memoryBudgetBytes > 0 ? UInt64(memoryBudgetBytes) : SteamVaultPerformanceBudget.recommendedBytes
+        let raw = memoryBudgetBytes > 0 ? UInt64(memoryBudgetBytes) : Steam2ipaPerformanceBudget.recommendedBytes
         return min(max(raw, minimum), maximum)
     }
 
@@ -162,7 +162,7 @@ struct PerformanceScreen: View {
                     .frame(height: 44, alignment: .bottom)
                     .accessibilityLabel("Download throughput history")
                 }
-                Text("CPU and memory report SteamVault's own process. Heat is the system thermal-pressure state exposed by iOS, not a measured temperature. Download speed is calculated from actual cumulative depot bytes received.")
+                Text("CPU and memory report Steam2ipa's own process. Heat is the system thermal-pressure state exposed by iOS, not a measured temperature. Download speed is calculated from actual cumulative depot bytes received.")
                     .font(.footnote).foregroundStyle(.secondary)
             }
 
@@ -170,14 +170,14 @@ struct PerformanceScreen: View {
                 VStack(alignment: .leading, spacing: 12) {
                     Label("Device Memory", systemImage: "memorychip").font(.headline)
                     HStack(alignment: .firstTextBaseline) {
-                        Text(SteamVaultPerformanceBudget.formatted(physicalRAM)).font(.largeTitle.bold()).monospacedDigit()
+                        Text(Steam2ipaPerformanceBudget.formatted(physicalRAM)).font(.largeTitle.bold()).monospacedDigit()
                         Spacer()
                         Text("Physical RAM").font(.caption).foregroundStyle(.secondary)
                     }
                     HStack {
-                        Label("Maximum SteamVault budget", systemImage: "slider.horizontal.3")
+                        Label("Maximum Steam2ipa budget", systemImage: "slider.horizontal.3")
                         Spacer()
-                        Text(SteamVaultPerformanceBudget.formatted(maximum)).font(.subheadline.weight(.semibold)).monospacedDigit()
+                        Text(Steam2ipaPerformanceBudget.formatted(maximum)).font(.subheadline.weight(.semibold)).monospacedDigit()
                     }
                     Text("The maximum is 50% of detected physical RAM. This is an internal working-memory target, not an iOS memory entitlement or a guarantee that iOS will allow the full amount.")
                         .font(.footnote).foregroundStyle(.secondary)
@@ -188,52 +188,52 @@ struct PerformanceScreen: View {
                 if supported {
                     VStack(alignment: .leading, spacing: 14) {
                         HStack(alignment: .firstTextBaseline) {
-                            Text(SteamVaultPerformanceBudget.formatted(selected)).font(.title2.bold()).monospacedDigit()
+                            Text(Steam2ipaPerformanceBudget.formatted(selected)).font(.title2.bold()).monospacedDigit()
                             Spacer()
                             Text("1 GB – 50% RAM").font(.caption).foregroundStyle(.secondary)
                         }
                         Slider(value: Binding(
                             get: { Double(selected) },
-                            set: { memoryBudgetBytes = $0; SteamVaultPerformanceBudget.setSelectedBytes(UInt64(max(0, $0))) }
+                            set: { memoryBudgetBytes = $0; Steam2ipaPerformanceBudget.setSelectedBytes(UInt64(max(0, $0))) }
                         ), in: Double(minimum)...Double(maximum), step: 268_435_456)
                         HStack {
-                            Text(SteamVaultPerformanceBudget.formatted(minimum))
+                            Text(Steam2ipaPerformanceBudget.formatted(minimum))
                             Spacer()
-                            Text(SteamVaultPerformanceBudget.formatted(maximum))
+                            Text(Steam2ipaPerformanceBudget.formatted(maximum))
                         }.font(.caption.monospacedDigit()).foregroundStyle(.secondary)
                         Button("Use Recommended Budget") {
-                            let value = SteamVaultPerformanceBudget.recommendedBytes
+                            let value = Steam2ipaPerformanceBudget.recommendedBytes
                             memoryBudgetBytes = Double(value)
-                            SteamVaultPerformanceBudget.setSelectedBytes(value)
+                            Steam2ipaPerformanceBudget.setSelectedBytes(value)
                         }.font(.subheadline.weight(.semibold))
                     }
-                    Text("Lower budgets constrain SteamVault's buffers, caches, and concurrent operations. This can reduce resource pressure but may make downloads, verification, and ZIP operations slower.")
+                    Text("Lower budgets constrain Steam2ipa's buffers, caches, and concurrent operations. This can reduce resource pressure but may make downloads, verification, and ZIP operations slower.")
                         .font(.footnote).foregroundStyle(.secondary)
                 } else {
-                    Label("This device does not meet SteamVault's 1 GB minimum memory-budget requirement.", systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                    Label("This device does not meet Steam2ipa's 1 GB minimum memory-budget requirement.", systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
                     Text("A 1 GB budget cannot fit within the 50% maximum on a device with less than 2 GB physical RAM.")
                         .font(.footnote).foregroundStyle(.secondary)
                 }
             }
 
             Section("Active Resource Limits") {
-                LabeledContent("Download operations", value: "\(SteamVaultPerformanceBudget.downloadConcurrency) concurrent")
-                LabeledContent("Verification workers", value: "\(SteamVaultPerformanceBudget.verificationConcurrency)")
-                LabeledContent("I/O working buffer", value: SteamVaultPerformanceBudget.formatted(UInt64(SteamVaultPerformanceBudget.ioBufferBytes)))
-                LabeledContent("Network response limit", value: SteamVaultPerformanceBudget.formatted(UInt64(SteamVaultPerformanceBudget.networkResponseLimitBytes)))
-                LabeledContent("Depot payload limit", value: SteamVaultPerformanceBudget.formatted(UInt64(SteamVaultPerformanceBudget.manifestPayloadLimitBytes)))
-                LabeledContent("Metadata input limit", value: SteamVaultPerformanceBudget.formatted(UInt64(SteamVaultPerformanceBudget.metadataInputLimitBytes)))
-                LabeledContent("Decompression output limit", value: SteamVaultPerformanceBudget.formatted(UInt64(SteamVaultPerformanceBudget.decompressionOutputLimitBytes)))
-                LabeledContent("ZIP export footprint limit", value: SteamVaultPerformanceBudget.formatted(SteamVaultPerformanceBudget.exportFootprintLimit))
+                LabeledContent("Download operations", value: "\(Steam2ipaPerformanceBudget.downloadConcurrency) concurrent")
+                LabeledContent("Verification workers", value: "\(Steam2ipaPerformanceBudget.verificationConcurrency)")
+                LabeledContent("I/O working buffer", value: Steam2ipaPerformanceBudget.formatted(UInt64(Steam2ipaPerformanceBudget.ioBufferBytes)))
+                LabeledContent("Network response limit", value: Steam2ipaPerformanceBudget.formatted(UInt64(Steam2ipaPerformanceBudget.networkResponseLimitBytes)))
+                LabeledContent("Depot payload limit", value: Steam2ipaPerformanceBudget.formatted(UInt64(Steam2ipaPerformanceBudget.manifestPayloadLimitBytes)))
+                LabeledContent("Metadata input limit", value: Steam2ipaPerformanceBudget.formatted(UInt64(Steam2ipaPerformanceBudget.metadataInputLimitBytes)))
+                LabeledContent("Decompression output limit", value: Steam2ipaPerformanceBudget.formatted(UInt64(Steam2ipaPerformanceBudget.decompressionOutputLimitBytes)))
+                LabeledContent("ZIP export footprint limit", value: Steam2ipaPerformanceBudget.formatted(Steam2ipaPerformanceBudget.exportFootprintLimit))
             }
         }
         .navigationTitle("Performance").navigationBarTitleDisplayMode(.inline)
-        .scrollContentBackground(.hidden).background(SteamVaultBackdrop())
+        .scrollContentBackground(.hidden).background(Steam2ipaBackdrop())
         .onAppear {
             if supported {
-                let value = SteamVaultPerformanceBudget.selectedBytes
+                let value = Steam2ipaPerformanceBudget.selectedBytes
                 memoryBudgetBytes = Double(value)
-                SteamVaultPerformanceBudget.setSelectedBytes(value)
+                Steam2ipaPerformanceBudget.setSelectedBytes(value)
             }
         }
     }
