@@ -14,6 +14,14 @@
       "subtitle": "Steam library and game-file manager",
       "localizedDescription": "Download and manage game files from your own Steam library, validate archives, and manage local storage. SteamVault does not emulate or run PC games.",
       "iconURL": "https://raw.githubusercontent.com/infifunk/SteamVault/main/Sources/SteamVault/Assets.xcassets/AppIcon.appiconset/AppIcon.PNG",
+      "screenshotURLs": [
+        "https://raw.githubusercontent.com/infifunk/SteamVault/main/screenshots/steamvault-1.png",
+        "https://raw.githubusercontent.com/infifunk/SteamVault/main/screenshots/steamvault-2.png",
+        "https://raw.githubusercontent.com/infifunk/SteamVault/main/screenshots/steamvault-3.png",
+        "https://raw.githubusercontent.com/infifunk/SteamVault/main/screenshots/steamvault-4.png",
+        "https://raw.githubusercontent.com/infifunk/SteamVault/main/screenshots/steamvault-5.png",
+        "https://raw.githubusercontent.com/infifunk/SteamVault/main/screenshots/steamvault-6.png"
+      ],
       "tintColor": "#66C0F4",
       "category": "utilities",
       "appPermissions": {
