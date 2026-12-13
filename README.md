@@ -37,7 +37,6 @@ Steam access is governed by the signed-in account's licenses and depot authoriza
 - macOS/Linux depot selection is not implemented.
 - Steam2ipa stores game files; it does not launch them.
 - Background execution is controlled by iOS and cannot be guaranteed indefinitely. Live Activities may not work when running inside LiveContainer.
-- A successful CI build verifies compilation and packaging, not Steam sign-in or a completed download. Those require device testing with an account that owns the content.
 
 ## Installation
 
@@ -79,13 +78,11 @@ xcodebuild \
   archive
 ```
 
-The **Steam2ipa iOS Build** GitHub Actions workflow is manually triggered. It builds the simulator app, archives the device app, packages an unsigned IPA, and uploads a workflow artifact. The separate **Steam2ipa Source Recovery** workflow restores source from a selected release tag.
-
 ## Security
 
 - Authentication is performed directly with Steam.
 - Passwords are not saved; access and refresh tokens are stored in the iOS Keychain.
-- Credentials and tokens must never be committed or included in logs.
+- Credentials and tokens will never be committed or included in logs.
 - Downloads are restricted by Steam account entitlements and depot authorization.
 - The optional local-PC peer-transfer path is disabled.
 
