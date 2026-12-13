@@ -1,4 +1,4 @@
-# SteamVault
+# Steam2ipa
 
 <p align="center">
   <strong>An iOS-native Steam library content downloader.</strong><br>
@@ -6,16 +6,16 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/infifunk/SteamVault/releases/latest">Latest Release</a> ·
-  <a href="https://infifunk.github.io/SteamVault/">Website</a> ·
-  <a href="https://github.com/infifunk/SteamVault/issues">Report an Issue</a>
+  <a href="https://github.com/infifunk/Steam2ipa/releases/latest">Latest Release</a> ·
+  <a href="https://infifunk.github.io/Steam2ipa/">Website</a> ·
+  <a href="https://github.com/infifunk/Steam2ipa/issues">Report an Issue</a>
 </p>
 
-> **SteamVault downloads game files. It does not run PC games, emulate Windows, use JIT, or convert games into native iOS apps.**
+> **Steam2ipa downloads game files. It does not run PC games, emulate Windows, use JIT, or convert games into native iOS apps.**
 
 ## Current release
 
-**v0.2.18 (next build)** · [Latest released IPA (v0.2.16)](https://github.com/infifunk/SteamVault/releases/download/v0.2.16/SteamVault-0.2.16.ipa) · [Release notes](https://github.com/infifunk/SteamVault/releases/tag/v0.2.16) · [Full changelog](https://github.com/infifunk/SteamVault/compare/v0.2.15...v0.2.16) · [All releases](https://github.com/infifunk/SteamVault/releases)
+**v0.2.18 (next build)** · [Latest released IPA (v0.2.16)](https://github.com/infifunk/Steam2ipa/releases/download/v0.2.16/Steam2ipa-0.2.16.ipa) · [Release notes](https://github.com/infifunk/Steam2ipa/releases/tag/v0.2.16) · [Full changelog](https://github.com/infifunk/Steam2ipa/compare/v0.2.15...v0.2.16) · [All releases](https://github.com/infifunk/Steam2ipa/releases)
 
 The published IPA is unsigned and must be signed with a compatible method before installation.
 
@@ -35,18 +35,18 @@ Steam access is governed by the signed-in account's licenses and depot authoriza
 - **Minimum:** iOS 17.0.
 - **Current download target:** Windows game content.
 - macOS/Linux depot selection is not implemented.
-- SteamVault stores game files; it does not launch them.
+- Steam2ipa stores game files; it does not launch them.
 - Background execution is controlled by iOS and cannot be guaranteed indefinitely. Live Activities may not work when running inside LiveContainer.
 - A successful CI build verifies compilation and packaging, not Steam sign-in or a completed download. Those require device testing with an account that owns the content.
 
 ## Installation
 
-1. Download the [latest IPA](https://github.com/infifunk/SteamVault/releases/latest).
+1. Download the [latest IPA](https://github.com/infifunk/Steam2ipa/releases/latest).
 2. Sign it using a compatible signing method.
 3. Install it on your iPhone or iPad.
 4. Sign in and choose a supported game.
 
-Downloads are stored in **On My iPhone/iPad → SteamVault → Downloads**.
+Downloads are stored in **On My iPhone/iPad → Steam2ipa → Downloads**.
 
 ## Build from source
 
@@ -57,8 +57,8 @@ brew install xcodegen
 xcodegen generate
 
 xcodebuild \
-  -project SteamVault.xcodeproj \
-  -scheme SteamVault \
+  -project Steam2ipa.xcodeproj \
+  -scheme Steam2ipa \
   -sdk iphonesimulator \
   -configuration Debug \
   CODE_SIGNING_ALLOWED=NO \
@@ -69,12 +69,12 @@ To create an unsigned device archive:
 
 ```sh
 xcodebuild \
-  -project SteamVault.xcodeproj \
-  -scheme SteamVault \
+  -project Steam2ipa.xcodeproj \
+  -scheme Steam2ipa \
   -sdk iphoneos \
   -configuration Release \
   -destination 'generic/platform=iOS' \
-  -archivePath SteamVault.xcarchive \
+  -archivePath Steam2ipa.xcarchive \
   CODE_SIGNING_ALLOWED=NO \
   archive
 ```
@@ -93,8 +93,8 @@ The **iOS Build** GitHub Actions workflow is manually triggered. It builds the s
 
 Steam authentication, session, library, and depot components are derived from the SwiftSteam implementation in [willfaust/Madeira](https://github.com/willfaust/Madeira), which credits Jfishin and 125hz. Original SPDX and copyright notices are retained.
 
-SteamVault is distributed under **GPL-3.0-or-later**. See [LICENSE](LICENSE), [LICENSE-EXCEPTION.md](LICENSE-EXCEPTION.md), [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), and [LICENSES/ZSTD-BSD.txt](LICENSES/ZSTD-BSD.txt).
+Steam2ipa is distributed under **GPL-3.0-or-later**. See [LICENSE](LICENSE), [LICENSE-EXCEPTION.md](LICENSE-EXCEPTION.md), [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), and [LICENSES/ZSTD-BSD.txt](LICENSES/ZSTD-BSD.txt).
 
-The SteamVault name, logo, app icon, and official identity identify the upstream project. Forks should use their own branding; see [TRADEMARKS.md](TRADEMARKS.md).
+The Steam2ipa name, logo, app icon, and official identity identify the upstream project. Forks should use their own branding; see [TRADEMARKS.md](TRADEMARKS.md).
 
-SteamVault is independent and is not affiliated with Valve. Steam and game trademarks and content belong to their respective owners.
+Steam2ipa is independent and is not affiliated with Valve. Steam and game trademarks and content belong to their respective owners.
