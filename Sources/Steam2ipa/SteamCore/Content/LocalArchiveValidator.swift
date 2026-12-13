@@ -133,11 +133,11 @@ enum LocalArchiveValidator {
             let (key, localURL) = pair
             let display = String(localURL.path.dropFirst(installedRoot.path.count))
                 .trimmingCharacters(in: CharacterSet(charactersIn: "/"))
-            SVCrashLog.updateValidation(stage: "Comparing installed files",
+            Steam2ipaCrashLog.updateValidation(stage: "Comparing installed files",
                 currentFile: display, completedFiles: index, totalFiles: orderedFiles.count)
             progress(display, index, orderedFiles.count)
             defer {
-                SVCrashLog.updateValidation(stage: "Comparing installed files",
+                Steam2ipaCrashLog.updateValidation(stage: "Comparing installed files",
                     currentFile: display, completedFiles: index + 1, totalFiles: orderedFiles.count)
                 progress(display, index + 1, orderedFiles.count)
             }
@@ -179,7 +179,7 @@ enum LocalArchiveValidator {
             }
         }
 
-        SVCrashLog.updateValidation(stage: "Comparing installed files",
+        Steam2ipaCrashLog.updateValidation(stage: "Comparing installed files",
             currentFile: "", completedFiles: orderedFiles.count, totalFiles: orderedFiles.count)
         progress("Completed", orderedFiles.count, orderedFiles.count)
         let unexpected = archiveFiles.keys.filter { installedFiles[$0] == nil }.sorted()
