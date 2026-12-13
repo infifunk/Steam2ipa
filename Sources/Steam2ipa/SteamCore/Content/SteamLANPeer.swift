@@ -193,7 +193,7 @@ enum SteamLANPeer {
 
     /// The msg_type in a discovery-format packet's header, or nil.
     static func packetType(_ bytes: [UInt8]) -> UInt64? {
-        guard bytes.count >= 12, bytes.count <= SteamVaultPerformanceBudget.networkResponseLimitBytes, Array(bytes[0..<8]) == discoveryMagic else { return nil }
+        guard bytes.count >= 12, bytes.count <= Steam2ipaPerformanceBudget.networkResponseLimitBytes, Array(bytes[0..<8]) == discoveryMagic else { return nil }
         let headerLength = Int(read32(bytes, 8))
         guard headerLength >= 0, 12 + headerLength <= bytes.count else { return nil }
         var type: UInt64 = 0
@@ -207,7 +207,7 @@ enum SteamLANPeer {
 
     /// The status a Steam client answers with (ERemoteClientBroadcastMsg 1), or nil.
     static func parseStatus(_ packet: Data) -> SteamLANPeerStatus? {
-        guard packet.count <= SteamVaultPerformanceBudget.networkResponseLimitBytes else { return nil }
+        guard packet.count <= Steam2ipaPerformanceBudget.networkResponseLimitBytes else { return nil }
         let bytes = [UInt8](packet)
         guard bytes.count >= 16, Array(bytes[0..<8]) == discoveryMagic else { return nil }
         let headerLength = Int(read32(bytes, 8))
@@ -385,7 +385,7 @@ enum SteamLANPeer {
     /// CContentServerDirectory_RequestPeerContentServer_Response. A port of 0
     /// or no token means Steam did not open the PC's content server.
     static func parsePeerServerResponse(_ data: Data) throws -> PeerServer {
-        guard data.count <= SteamVaultPerformanceBudget.networkResponseLimitBytes else { throw SteamError.protobufError("Peer server response exceeded the configured limit.") }
+        guard data.count <= Steam2ipaPerformanceBudget.networkResponseLimitBytes else { throw SteamError.protobufError("Peer server response exceeded the configured limit.") }
         var server = PeerServer()
         var decoder = ProtobufDecoder(data)
         while let tag = try decoder.readTag() {
@@ -420,7 +420,7 @@ enum SteamLANPeer {
     /// CContentServerDirectory_GetPeerContentInfo_Response: the apps the PC
     /// serves and its public IP.
     static func parsePeerContentInfo(_ data: Data) throws -> (apps: Set<UInt32>, publicIP: String) {
-        guard data.count <= SteamVaultPerformanceBudget.networkResponseLimitBytes else { throw SteamError.protobufError("Peer content response exceeded the configured limit.") }
+        guard data.count <= Steam2ipaPerformanceBudget.networkResponseLimitBytes else { throw SteamError.protobufError("Peer content response exceeded the configured limit.") }
         var apps = Set<UInt32>(), ip = ""
         var decoder = ProtobufDecoder(data)
         while let tag = try decoder.readTag() {
@@ -489,7 +489,7 @@ enum SteamLANPeer {
 
     /// CRemoteClient_GetRecentClients_Response.
     static func parseRecentClients(_ data: Data) throws -> [RecentClient] {
-        guard data.count <= SteamVaultPerformanceBudget.networkResponseLimitBytes else { throw SteamError.protobufError("Recent clients response exceeded the configured limit.") }
+        guard data.count <= Steam2ipaPerformanceBudget.networkResponseLimitBytes else { throw SteamError.protobufError("Recent clients response exceeded the configured limit.") }
         var clients: [RecentClient] = []
         var decoder = ProtobufDecoder(data)
         while let tag = try decoder.readTag() {
@@ -771,7 +771,7 @@ final class SteamPeerChunkSource: @unchecked Sendable {
         #if canImport(Darwin)
         setsockopt(s, SOL_SOCKET, SO_NOSIGPIPE, &yes, socklen_t(MemoryLayout<Int32>.size))
         #endif
-        var buffer = Int32(clamping: SteamVaultPerformanceBudget.ioBufferBytes)
+        var buffer = Int32(clamping: Steam2ipaPerformanceBudget.ioBufferBytes)
         setsockopt(s, SOL_SOCKET, SO_RCVBUF, &buffer, socklen_t(MemoryLayout<Int32>.size))
         SteamLANPeer.setTimeout(s, 2)
         // Non-blocking connect with a short limit: a firewall that drops the
