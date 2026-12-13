@@ -735,7 +735,7 @@ struct CMsgClientPICSProductInfoResponse {
                     }
                 }
                 guard msg.apps.count < 100_000 else { throw SteamError.protobufError("Too many app records in Steam response.") }
-                guard app.buffer.count <= SteamVaultPerformanceBudget.metadataInputLimitBytes else { throw SteamError.protobufError("Steam app metadata exceeded the configured limit.") }
+                guard app.buffer.count <= Steam2ipaPerformanceBudget.metadataInputLimitBytes else { throw SteamError.protobufError("Steam app metadata exceeded the configured limit.") }
                 msg.apps.append(app)
             case 2: msg.unknownApps.append(UInt32(truncatingIfNeeded: try decoder.readVarint()))
             case 3:
@@ -751,7 +751,7 @@ struct CMsgClientPICSProductInfoResponse {
                     }
                 }
                 guard msg.packages.count < 100_000 else { throw SteamError.protobufError("Too many package records in Steam response.") }
-                guard pkg.buffer.count <= SteamVaultPerformanceBudget.metadataInputLimitBytes else { throw SteamError.protobufError("Steam package metadata exceeded the configured limit.") }
+                guard pkg.buffer.count <= Steam2ipaPerformanceBudget.metadataInputLimitBytes else { throw SteamError.protobufError("Steam package metadata exceeded the configured limit.") }
                 msg.packages.append(pkg)
             case 4: msg.unknownPackages.append(UInt32(truncatingIfNeeded: try decoder.readVarint()))
             case 6: msg.pendingResponseCount = Int32(truncatingIfNeeded: try decoder.readVarint())
