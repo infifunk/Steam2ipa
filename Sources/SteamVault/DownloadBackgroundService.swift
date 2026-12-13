@@ -3,14 +3,14 @@ import BackgroundTasks
 import UIKit
 import UserNotifications
 
-/// Keeps a user-started Steam download running after SteamVault is backgrounded.
+/// Keeps a user-started Steam download running after Steam2ipa is backgrounded.
 /// iOS 26+ uses Apple's continued-processing task. Older iOS versions use the
 /// optional silent-audio compatibility path while a download is active.
 @MainActor
 final class DownloadBackgroundService {
     static let shared = DownloadBackgroundService()
 
-    private let taskIdentifier = "com.github.infifunk.steamvault.download.queue"
+    private let taskIdentifier = "com.infifunk.steam2ipa.download.queue"
     // Store as AnyObject so the iOS 26-only type is not exposed in an iOS 17 property declaration.
     private var continuedTask: AnyObject?
     private var registrationAttempted = false
@@ -93,7 +93,7 @@ final class DownloadBackgroundService {
         let request = BGContinuedProcessingTaskRequest(
             identifier: taskIdentifier,
             title: "Downloading \(downloadName)",
-            subtitle: "SteamVault game download"
+            subtitle: "Steam2ipa game download"
         )
         request.strategy = .fail
 
@@ -125,7 +125,7 @@ final class DownloadBackgroundService {
                     self.isActive = false
                     let callback = self.expiration
                     self.expiration = nil
-                    self.postNotification(title: "Download paused", body: "Open SteamVault to resume \(self.downloadName).")
+                    self.postNotification(title: "Download paused", body: "Open Steam2ipa to resume \(self.downloadName).")
                     callback?()
                 }
             }
@@ -180,7 +180,7 @@ final class DownloadBackgroundService {
             player.volume = 0
             player.prepareToPlay()
             guard player.play() else {
-                throw NSError(domain: "SteamVault.BackgroundAudio", code: 1,
+                throw NSError(domain: "Steam2ipa.BackgroundAudio", code: 1,
                               userInfo: [NSLocalizedDescriptionKey: "Silent audio could not start."])
             }
             audioPlayer = player
