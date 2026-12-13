@@ -1,4 +1,4 @@
-name: SteamVault
+name: Steam2ipa
 packages:
   swift-markdown-ui:
     url: https://github.com/gonzalezreal/swift-markdown-ui
@@ -12,7 +12,7 @@ settings:
   base:
     SWIFT_VERSION: "5.9"
     TARGETED_DEVICE_FAMILY: "1,2"
-    INFOPLIST_KEY_CFBundleDisplayName: SteamVault
+    INFOPLIST_KEY_CFBundleDisplayName: Steam2ipa
     INFOPLIST_KEY_CFBundleShortVersionString: "0.2.18"
     INFOPLIST_KEY_CFBundleVersion: "1"
     INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
@@ -21,16 +21,16 @@ settings:
     CODE_SIGN_STYLE: Automatic
     IPHONEOS_DEPLOYMENT_TARGET: "17.0"
 targets:
-  SteamVault:
+  Steam2ipa:
     type: application
     platform: iOS
     dependencies:
       - package: swift-markdown-ui
         product: MarkdownUI
     sources:
-      - path: Sources/SteamVault
+      - path: Sources/Steam2ipa
     info:
-      path: Sources/SteamVault/Info.plist
+      path: Sources/Steam2ipa/Info.plist
       properties:
         UIBackgroundModes:
           - audio
@@ -50,8 +50,8 @@ targets:
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIFileSharingEnabled: YES
         INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace: YES
-        SWIFT_OBJC_BRIDGING_HEADER: Sources/SteamVault/SteamCore/Content/SteamCore-Bridging-Header.h
-        HEADER_SEARCH_PATHS: "$(SRCROOT)/Sources/SteamVault/SteamCore/Content"
+        SWIFT_OBJC_BRIDGING_HEADER: Sources/Steam2ipa/SteamCore/Content/SteamCore-Bridging-Header.h
+        HEADER_SEARCH_PATHS: "$(SRCROOT)/Sources/Steam2ipa/SteamCore/Content"
         OTHER_LDFLAGS:
           - "-lz"
           - "-llzma"
