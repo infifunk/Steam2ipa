@@ -5,7 +5,7 @@ import Darwin
 /// reliably call applicationWillTerminate, and it does not expose a definitive
 /// jetsam reason to an app. A leftover export marker therefore means the
 /// export was interrupted; the report deliberately does not claim a cause.
-enum SVCrashLog {
+enum Steam2ipaCrashLog {
     private static let markerName = "SV-export-active.json"
     private static let validationMarkerName = "SV-validation-active.json"
     private static let logName = "SVcrash-log.txt"
