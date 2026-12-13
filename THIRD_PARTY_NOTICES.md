@@ -2,12 +2,12 @@
 
 ## Native Steam implementation
 
-SteamVault's native Steam authentication, Steam CM session, owned-library, depot-download,
+Steam2ipa's native Steam authentication, Steam CM session, owned-library, depot-download,
 manifest and content-decoding components in `Sources/SteamVault/SteamCore/` are derived
 from the SwiftSteam implementation in [willfaust/Madeira](https://github.com/willfaust/Madeira),
 which credits Jfishin and 125hz. Source files retain their SPDX and copyright headers.
 They are distributed under GPL-3.0-or-later, with the Madeira Converter Exception where
-stated in the source. SteamVault uses a separate Keychain service identifier and disables
+stated in the source. Steam2ipa uses a separate Keychain service identifier and disables
 Madeira's optional local-PC peer-transfer path.
 
 Relevant upstream documentation:
@@ -16,7 +16,7 @@ Relevant upstream documentation:
 - [Licensing audit](https://github.com/willfaust/Madeira/blob/main/THIRD-PARTY-NOTICES.md)
 
 The upstream provenance documentation records camhawk’s permission to use the Steam
-module in Madeira. SteamVault preserves the upstream attribution and license notices.
+module in Madeira. Steam2ipa preserves the upstream attribution and license notices.
 This notice is not legal advice.
 
 ## Zstandard educational decoder
@@ -32,6 +32,6 @@ supplied by Apple and remain subject to Apple's applicable platform terms.
 
 ## Steam and game content
 
-SteamVault is not affiliated with Valve. Steam, Fallout, and Fallout 4 are trademarks
-or property of their respective owners. SteamVault does not include game content,
+Steam2ipa is not affiliated with Valve. Steam, Fallout, and Fallout 4 are trademarks
+or property of their respective owners. Steam2ipa does not include game content,
 Steam credentials, or Valve binaries.
