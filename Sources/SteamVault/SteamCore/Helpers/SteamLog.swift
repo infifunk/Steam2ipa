@@ -6,8 +6,8 @@ enum SteamLog {
     private enum LogStream { case app, login, downloads, exports }
 
     private static let enabledKey = "steamvault.diagnostics.enabled"
-    private static let logger = Logger(subsystem: "com.infifunk.steamvault", category: "diagnostics")
-    private static let queue = DispatchQueue(label: "com.infifunk.steamvault.diagnostics")
+    private static let logger = Logger(subsystem: "com.infifunk.steam2ipa", category: "diagnostics")
+    private static let queue = DispatchQueue(label: "com.infifunk.steam2ipa.diagnostics")
     static var isEnabled: Bool { UserDefaults.standard.bool(forKey: enabledKey) }
     private static var directory: URL? {
         FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first?
@@ -19,7 +19,7 @@ enum SteamLog {
         queue.sync {
             if let directory { try? FileManager.default.removeItem(at: directory) }
         }
-        event(code: "SYS-002", message: "SteamVault app session started; previous session logs cleared")
+        event(code: "SYS-002", message: "Steam2ipa app session started; previous session logs cleared")
     }
 
     static func setEnabled(_ enabled: Bool) {
@@ -50,7 +50,7 @@ enum SteamLog {
             do {
                 try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
                 // The master log is the complete session timeline. Category logs are subsets.
-                try append(line, to: directory.appendingPathComponent("SteamVault-log.txt"))
+                try append(line, to: directory.appendingPathComponent("Steam2ipa-log.txt"))
                 switch stream {
                 case .app:
                     break
@@ -130,17 +130,17 @@ enum SteamLog {
     }
 
     static func readLogs() -> String {
-        readLog(named: "SteamVault-log.txt")
+        readLog(named: "Steam2ipa-log.txt")
     }
 
     static func readLog(named name: String) -> String {
-        let allowed = ["SteamLogin-log.txt", "GameDownload-log.txt", "GameExport-log.txt", "SteamVault-log.txt"]
+        let allowed = ["SteamLogin-log.txt", "GameDownload-log.txt", "GameExport-log.txt", "Steam2ipa-log.txt"]
         guard allowed.contains(name) else { return "No diagnostic logs are available." }
         return queue.sync { readLogOnQueue(named: name) }
     }
 
     static func exportURL(for name: String) -> URL? {
-        let allowed = ["SteamLogin-log.txt", "GameDownload-log.txt", "GameExport-log.txt", "SteamVault-log.txt"]
+        let allowed = ["SteamLogin-log.txt", "GameDownload-log.txt", "GameExport-log.txt", "Steam2ipa-log.txt"]
         guard isEnabled, allowed.contains(name) else { return nil }
         return queue.sync {
             let contents = readLogOnQueue(named: name)
