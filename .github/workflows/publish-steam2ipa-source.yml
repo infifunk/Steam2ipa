@@ -69,7 +69,7 @@ jobs:
             --slurpfile previous app-repo.json '
             {
               name: "Steam2ipa",
-              identifier: "com.github.infifunk.steamvault.source",
+              identifier: "com.infifunk.steam2ipa.source",
               subtitle: "Official Steam2ipa releases",
               description: "The official Steam2ipa app source. Releases are published from the infifunk/Steam2ipa GitHub repository.",
               iconURL: "https://github.com/infifunk.png",
@@ -77,7 +77,7 @@ jobs:
               tintColor: "#66C0F4",
               apps: [{
                 name: "Steam2ipa",
-                bundleIdentifier: "com.github.infifunk.steamvault",
+                bundleIdentifier: "com.infifunk.steam2ipa",
                 developerName: "infifunk",
                 subtitle: "Steam library and game-file manager",
                 localizedDescription: "Download and manage game files from your own Steam library, validate archives, and manage local storage. This release is a game-file manager and does not emulate or run PC games.",
@@ -110,7 +110,7 @@ jobs:
 
       - name: Validate source JSON
         run: |
-          jq -e '.name == "Steam2ipa" and .apps[0].name == "Steam2ipa" and .apps[0].bundleIdentifier == "com.github.infifunk.steamvault" and (.apps[0].versions | length > 0)' app-repo.json
+          jq -e '.name == "Steam2ipa" and .apps[0].name == "Steam2ipa" and .apps[0].bundleIdentifier == "com.infifunk.steam2ipa" and (.apps[0].versions | length > 0)' app-repo.json
 
       - name: Commit updated source
         run: |
