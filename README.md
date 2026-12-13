@@ -79,7 +79,7 @@ xcodebuild \
   archive
 ```
 
-The **iOS Build** GitHub Actions workflow is manually triggered. It builds the simulator app, archives the device app, packages an unsigned IPA, and uploads a workflow artifact. The separate **Recover Release Source** workflow restores source from a selected release tag.
+The **Steam2ipa iOS Build** GitHub Actions workflow is manually triggered. It builds the simulator app, archives the device app, packages an unsigned IPA, and uploads a workflow artifact. The separate **Steam2ipa Source Recovery** workflow restores source from a selected release tag.
 
 ## Security
 
