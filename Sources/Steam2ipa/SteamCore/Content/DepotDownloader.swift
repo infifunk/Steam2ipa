@@ -69,7 +69,7 @@ final class DepotDownloader {
     /// downloader lives for the app run: a token is reused only until Steam's
     /// expiry, and a failed request only briefly, so Try again asks afresh.
     private var cdnAuthTokens: [String: (fragment: String, until: Date)] = [:]
-    private var maxConcurrentChunks: Int { SteamVaultPerformanceBudget.downloadConcurrency }
+    private var maxConcurrentChunks: Int { Steam2ipaPerformanceBudget.downloadConcurrency }
     private let attemptsPerChunk = 5
     private let hostPoolSize = 6
 
@@ -147,7 +147,7 @@ final class DepotDownloader {
             }
         }
         // Include Steamworks Common Redistributables (shared-install depots).
-        // SteamVault installs these under steamapps/common/<owner installDir>,
+        // Steam2ipa installs these under steamapps/common/<owner installDir>,
         // alongside the game's own folder, so keep that owner folder in the
         // archive-relative key to avoid collisions with game files.
         for depot in app.redistDepots() {
@@ -185,7 +185,7 @@ final class DepotDownloader {
             prefix = only + "/"
         }
         // Steam depot manifest filenames are relative to the game's install directory.
-        // SteamVault ZIPs retain the full library layout, so remove the known
+        // Steam2ipa ZIPs retain the full library layout, so remove the known
         // steamapps/common/<installDir>/ prefix before comparing game payloads.
         let installFolder = SteamInstallFiles.safeFolderName(app.installDir.isEmpty ? app.name : app.installDir).lowercased()
         var archiveByPath: [String: SteamArchiveEntry] = [:]
@@ -731,7 +731,7 @@ final class DepotDownloader {
         // A drive reached through iOS's user-space file system gains little from
         // more readers at once; this device's own storage takes more.
         let external = prepared.paths.joined().first { !$0.isEmpty }.map { $0.contains("/LiveFiles/") || $0.contains("/External/") } ?? false
-        let width = min(external ? 2 : SteamVaultPerformanceBudget.verificationConcurrency, SteamVaultPerformanceBudget.verificationConcurrency)
+        let width = min(external ? 2 : Steam2ipaPerformanceBudget.verificationConcurrency, Steam2ipaPerformanceBudget.verificationConcurrency)
         let journals = try plans.indices.map { try JournalWriter(url: prepared.journals[$0]) }
         defer { journals.forEach { $0.close() } }
         var bad: [[WorkItem]] = plans.map { _ in [] }
@@ -1042,8 +1042,8 @@ final class DepotDownloader {
 
     private nonisolated static func download(_ urlString: String) async throws -> Data {
         guard let url = URL(string: urlString) else { throw SteamError.chunkDownloadFailed("Invalid content URL.") }
-        let (data, response) = try await SteamVaultBoundedNetwork.data(from: url, limit: SteamVaultPerformanceBudget.manifestPayloadLimitBytes)
-        guard data.count <= SteamVaultPerformanceBudget.manifestPayloadLimitBytes else {
+        let (data, response) = try await Steam2ipaBoundedNetwork.data(from: url, limit: Steam2ipaPerformanceBudget.manifestPayloadLimitBytes)
+        guard data.count <= Steam2ipaPerformanceBudget.manifestPayloadLimitBytes else {
             throw SteamError.chunkDownloadFailed("Steam content response exceeded the configured payload limit.")
         }
         guard let status = (response as? HTTPURLResponse)?.statusCode, (200...299).contains(status) else {
@@ -1084,7 +1084,7 @@ final class DepotDownloader {
             let manifest = await Task.detached(priority: .userInitiated) { () -> DepotManifest? in
                 guard let attributes = try? FileManager.default.attributesOfItem(atPath: cacheFile.path),
                       let size = attributes[.size] as? NSNumber,
-                      size.intValue <= SteamVaultPerformanceBudget.manifestPayloadLimitBytes,
+                      size.intValue <= Steam2ipaPerformanceBudget.manifestPayloadLimitBytes,
                       let cached = try? Data(contentsOf: cacheFile),
                       let manifest = try? DepotManifest.parse(depotID: depotID, manifestGID: manifestGID, data: cached, depotKey: key),
                       !manifest.files.isEmpty else { return nil }
@@ -1358,8 +1358,8 @@ final class DepotDownloader {
             guard let url = URL(string: "https://api.steampowered.com/IContentServerDirectoryService/GetServersForSteamPipe/v1/?cell_id=\(session.cellID)&max_servers=20") else {
                 throw SteamError.chunkDownloadFailed("Bad content directory URL")
             }
-            let (data, response) = try await SteamVaultBoundedNetwork.data(from: url, limit: SteamVaultPerformanceBudget.networkResponseLimitBytes)
-            guard data.count <= SteamVaultPerformanceBudget.networkResponseLimitBytes else {
+            let (data, response) = try await Steam2ipaBoundedNetwork.data(from: url, limit: Steam2ipaPerformanceBudget.networkResponseLimitBytes)
+            guard data.count <= Steam2ipaPerformanceBudget.networkResponseLimitBytes else {
                 throw SteamError.chunkDownloadFailed("Steam content directory response exceeded the configured network limit.")
             }
             guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) else {
