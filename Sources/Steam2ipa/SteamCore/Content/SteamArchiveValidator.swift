@@ -190,7 +190,7 @@ enum SteamArchiveReader {
                 SteamLog.event(code: "ZIP-CHUNK", message: "Depot chunk verification checkpoint",
                     details: "file=\(entry.path); chunk=\(index + 1)/\(chunks.count); offset=\(chunk.offset); bytes=\(chunk.uncompressedSize)")
                 try Task.checkCancellation()
-                SVCrashLog.updateValidation(stage: "Verifying Steam depot chunks",
+                Steam2ipaCrashLog.updateValidation(stage: "Verifying Steam depot chunks",
                     currentFile: entry.path, completedFiles: index, totalFiles: chunks.count)
             }
             let length = UInt64(chunk.uncompressedSize)
