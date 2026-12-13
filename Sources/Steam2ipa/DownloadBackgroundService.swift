@@ -18,7 +18,7 @@ final class DownloadBackgroundService {
     private var expiration: (() -> Void)?
     private var downloadName = "Steam download"
     private var isActive = false
-    private static let silentAudioPreferenceKey = "steamvault.debug.silentAudio.enabled"
+    private static let silentAudioPreferenceKey = "steam2ipa.debug.silentAudio.enabled"
     private var notificationPermissionRequested = false
 
     private init() {}
@@ -211,7 +211,7 @@ final class DownloadBackgroundService {
         content.body = body
         content.sound = .default
         let request = UNNotificationRequest(
-            identifier: "steamvault.download.\(UUID().uuidString)",
+            identifier: "steam2ipa.download.\(UUID().uuidString)",
             content: content,
             trigger: nil
         )
