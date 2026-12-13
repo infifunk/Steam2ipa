@@ -164,7 +164,7 @@ actor SteamConnection {
         case .success(let message):
             switch message {
             case .data(let data):
-                guard data.count <= SteamVaultPerformanceBudget.networkResponseLimitBytes else {
+                guard data.count <= Steam2ipaPerformanceBudget.networkResponseLimitBytes else {
                     SteamLog.event(code: "NET-004", severity: .error, message: "Steam WebSocket frame exceeded the configured response limit", details: "bytes=\(data.count)")
                     handleDisconnect(task: task, error: SteamError.connectionFailed("Steam sent an oversized protocol message."))
                     return
@@ -190,7 +190,7 @@ actor SteamConnection {
         guard let task = webSocketTask, task.state == .running else {
             throw SteamError.disconnected
         }
-        guard data.count <= SteamVaultPerformanceBudget.networkResponseLimitBytes else {
+        guard data.count <= Steam2ipaPerformanceBudget.networkResponseLimitBytes else {
             throw SteamError.connectionFailed("Steam protocol message exceeds the configured memory limit.")
         }
         try await task.send(.data(data))
