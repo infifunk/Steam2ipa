@@ -95,7 +95,7 @@ private final class SteamVaultUpdateModel: ObservableObject {
                 throw URLError(.badServerResponse)
             }
             let source = try JSONDecoder().decode(SteamVaultSource.self, from: data)
-            guard let app = source.apps.first(where: { $0.bundleIdentifier == "com.github.infifunk.steamvault" }),
+            guard let app = source.apps.first(where: { $0.bundleIdentifier == "com.infifunk.steam2ipa" }),
                   let newest = app.versions.max(by: { isNewer($1.version, than: $0.version) }) else {
                 throw UpdateError.invalidFeed
             }
