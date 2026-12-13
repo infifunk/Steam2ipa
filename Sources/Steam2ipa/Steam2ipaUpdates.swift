@@ -3,17 +3,17 @@ import CryptoKit
 import UIKit
 import MarkdownUI
 
-private let steamVaultSourceURL = URL(string: "https://raw.githubusercontent.com/infifunk/Steam2ipa/main/app-repo.json")!
+private let steam2ipaSourceURL = URL(string: "https://raw.githubusercontent.com/infifunk/Steam2ipa/main/app-repo.json")!
 
-private struct SteamVaultSource: Decodable {
+private struct Steam2ipaSource: Decodable {
     let apps: [SourceApp]
     struct SourceApp: Decodable {
         let bundleIdentifier: String
-        let versions: [SteamVaultSourceVersion]
+        let versions: [Steam2ipaSourceVersion]
     }
 }
 
-struct SteamVaultSourceVersion: Codable, Identifiable {
+struct Steam2ipaSourceVersion: Codable, Identifiable {
     var id: String { "\(version)-\(buildVersion)" }
     let version: String
     let buildVersion: String
@@ -26,8 +26,8 @@ struct SteamVaultSourceVersion: Codable, Identifiable {
 }
 
 @MainActor
-private final class SteamVaultUpdateModel: ObservableObject {
-    @Published var latest: SteamVaultSourceVersion?
+private final class Steam2ipaUpdateModel: ObservableObject {
+    @Published var latest: Steam2ipaSourceVersion?
     @Published var isChecking = false
     @Published var checkedAt: Date?
     @Published var status: String?
@@ -50,7 +50,7 @@ private final class SteamVaultUpdateModel: ObservableObject {
 
     init() {
         // A downloaded update is only a temporary install handoff. Clear leftovers
-        // from a previous app session when SteamVault is launched again.
+        // from a previous app session when Steam2ipa is launched again.
         let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
         if let files = try? FileManager.default.contentsOfDirectory(
             at: documents,
@@ -62,9 +62,9 @@ private final class SteamVaultUpdateModel: ObservableObject {
             }
         }
 
-        if let cached = UserDefaults.standard.string(forKey: "steamvault.update.cachedRelease"),
+        if let cached = UserDefaults.standard.string(forKey: "steam2ipa.update.cachedRelease"),
            let data = cached.data(using: .utf8),
-           let release = try? JSONDecoder().decode(SteamVaultSourceVersion.self, from: data) {
+           let release = try? JSONDecoder().decode(Steam2ipaSourceVersion.self, from: data) {
             latest = release
             status = "Previously discovered update"
         }
@@ -83,18 +83,18 @@ private final class SteamVaultUpdateModel: ObservableObject {
         status = nil
         defer { isChecking = false }
         do {
-            var request = URLRequest(url: steamVaultSourceURL)
+            var request = URLRequest(url: steam2ipaSourceURL)
             request.cachePolicy = .reloadIgnoringLocalAndRemoteCacheData
             request.setValue("application/json", forHTTPHeaderField: "Accept")
             request.setValue("Steam2ipa iOS updater", forHTTPHeaderField: "User-Agent")
-            let (data, response) = try await SteamVaultBoundedNetwork.data(for: request, limit: SteamVaultPerformanceBudget.networkResponseLimitBytes)
-            guard data.count <= SteamVaultPerformanceBudget.networkResponseLimitBytes else {
+            let (data, response) = try await Steam2ipaBoundedNetwork.data(for: request, limit: Steam2ipaPerformanceBudget.networkResponseLimitBytes)
+            guard data.count <= Steam2ipaPerformanceBudget.networkResponseLimitBytes else {
                 throw UpdateError.invalidFeed
             }
             guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
                 throw URLError(.badServerResponse)
             }
-            let source = try JSONDecoder().decode(SteamVaultSource.self, from: data)
+            let source = try JSONDecoder().decode(Steam2ipaSource.self, from: data)
             guard let app = source.apps.first(where: { $0.bundleIdentifier == "com.infifunk.steam2ipa" }),
                   let newest = app.versions.max(by: { isNewer($1.version, than: $0.version) }) else {
                 throw UpdateError.invalidFeed
@@ -103,11 +103,11 @@ private final class SteamVaultUpdateModel: ObservableObject {
             checkedAt = Date()
             if let encoded = try? JSONEncoder().encode(newest),
                let string = String(data: encoded, encoding: .utf8) {
-                UserDefaults.standard.set(string, forKey: "steamvault.update.cachedRelease")
+                UserDefaults.standard.set(string, forKey: "steam2ipa.update.cachedRelease")
             }
             status = hasUpdate ? "Update available" : "Steam2ipa is up to date"
             if !hasUpdate {
-                UserDefaults.standard.removeObject(forKey: "steamvault.update.dismissedRelease")
+                UserDefaults.standard.removeObject(forKey: "steam2ipa.update.dismissedRelease")
             }
         } catch {
             self.error = error.localizedDescription
@@ -148,7 +148,7 @@ private final class SteamVaultUpdateModel: ObservableObject {
             let expectedLength = response.expectedContentLength > 0
                 ? response.expectedContentLength : Int64(latest.size)
             var buffer = [UInt8]()
-            let ioChunkSize = SteamVaultPerformanceBudget.ioBufferBytes
+            let ioChunkSize = Steam2ipaPerformanceBudget.ioBufferBytes
             buffer.reserveCapacity(ioChunkSize)
             var received: Int64 = 0
             for try await byte in bytes {
@@ -175,7 +175,7 @@ private final class SteamVaultUpdateModel: ObservableObject {
                 let input = try FileHandle(forReadingFrom: temporaryURL)
                 defer { try? input.close() }
                 var hasher = SHA256()
-                while let chunk = try input.read(upToCount: SteamVaultPerformanceBudget.ioBufferBytes), !chunk.isEmpty {
+                while let chunk = try input.read(upToCount: Steam2ipaPerformanceBudget.ioBufferBytes), !chunk.isEmpty {
                     hasher.update(data: chunk)
                 }
                 let actual = hasher.finalize().map { String(format: "%02x", $0) }.joined()
@@ -218,8 +218,8 @@ private final class SteamVaultUpdateModel: ObservableObject {
 
 
 @MainActor
-struct SteamVaultUpdatesScreen: View {
-    @StateObject private var model = SteamVaultUpdateModel()
+struct Steam2ipaUpdatesScreen: View {
+    @StateObject private var model = Steam2ipaUpdateModel()
 
 
     var body: some View {
@@ -381,7 +381,7 @@ struct SteamVaultUpdatesScreen: View {
             }
         }
         .scrollContentBackground(.hidden)
-        .background(SteamVaultBackdrop())
+        .background(Steam2ipaBackdrop())
         .navigationTitle("Updates")
         .navigationBarTitleDisplayMode(.inline)
         .task {
