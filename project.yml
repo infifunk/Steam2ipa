@@ -13,8 +13,8 @@ settings:
     SWIFT_VERSION: "5.9"
     TARGETED_DEVICE_FAMILY: "1,2"
     INFOPLIST_KEY_CFBundleDisplayName: SteamVault
-    INFOPLIST_KEY_CFBundleShortVersionString: "0.2.16"
-    INFOPLIST_KEY_CFBundleVersion: "3"
+    INFOPLIST_KEY_CFBundleShortVersionString: "0.2.18"
+    INFOPLIST_KEY_CFBundleVersion: "4"
     INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
     INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: YES
     GENERATE_INFOPLIST_FILE: YES
@@ -43,8 +43,8 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.github.infifunk.steamvault
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-        MARKETING_VERSION: "0.2.16"
-        CURRENT_PROJECT_VERSION: "3"
+        MARKETING_VERSION: "0.2.18"
+        CURRENT_PROJECT_VERSION: "4"
         INFOPLIST_KEY_CFBundleShortVersionString: "$(MARKETING_VERSION)"
         INFOPLIST_KEY_CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
