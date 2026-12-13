@@ -386,7 +386,7 @@ final class SteamLibraryViewModel: ObservableObject {
         archiveVerificationCurrentFile = "Reading ZIP directory…"
         archiveVerificationCompletedFiles = 0
         archiveVerificationTotalFiles = 0
-        SVCrashLog.beginValidation(archive: url)
+        Steam2ipaCrashLog.beginValidation(archive: url)
         return true
     }
 
@@ -394,13 +394,13 @@ final class SteamLibraryViewModel: ObservableObject {
         archiveVerificationCurrentFile = file
         archiveVerificationCompletedFiles = completed
         archiveVerificationTotalFiles = total
-        SVCrashLog.updateValidation(stage: archiveVerificationMode == "local" ? "Comparing installed files" : "Verifying Steam depot chunks",
+        Steam2ipaCrashLog.updateValidation(stage: archiveVerificationMode == "local" ? "Comparing installed files" : "Verifying Steam depot chunks",
             currentFile: file, completedFiles: completed, totalFiles: total)
     }
 
     private func finishArchiveCheck(_ url: URL, accessed: Bool) {
         if accessed { url.stopAccessingSecurityScopedResource() }
-        SVCrashLog.finishValidation()
+        Steam2ipaCrashLog.finishValidation()
         isArchiveVerifying = false
         archiveVerificationMode = nil
     }
