@@ -806,9 +806,6 @@ private struct GameScreen: View {
                 Picker("Details", selection: $section) {
                     Text("Overview").tag("Overview")
                     Text("DLC").tag("DLC")
-                    if app.workshopVisible {
-                        Text("Workshop").tag("Workshop")
-                    }
                     Text("Details").tag("Details")
                 }
                 .pickerStyle(.segmented)
@@ -843,9 +840,6 @@ private struct GameScreen: View {
                             }
                         }
                     }
-                } else if section == "Workshop" && app.workshopVisible {
-                    SteamWorkshopBrowser(appID: app.appID)
-                        .frame(minHeight: 620)
                 } else if section == "Details" {
                     LabeledContent("Platform", value: "Windows")
                     LabeledContent("App ID", value: String(app.appID))
