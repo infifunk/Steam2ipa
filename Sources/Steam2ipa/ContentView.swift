@@ -43,7 +43,7 @@ struct ContentView: View {
     @State private var tab: VaultTab = .library
     @State private var search = ""
     @FocusState private var isSearchFocused: Bool
-    @State private var showCrashNotice = SVCrashLog.hasCrashLog
+    @State private var showCrashNotice = Steam2ipaCrashLog.hasCrashLog
     @State private var showCrashExport = false
     @State private var isNavigationTrayOpen = false
     @State private var debugOverlayPosition = CGPoint(x: 112, y: 112)
@@ -257,7 +257,7 @@ struct ContentView: View {
                     Text("SVcrash-log.txt").font(.headline)
                     Text("This report is kept in Steam2ipa until another unexpected termination replaces it.")
                         .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
-                    ShareLink(item: SVCrashLog.logURL) {
+                    ShareLink(item: Steam2ipaCrashLog.logURL) {
                         Label("Export Crash Log", systemImage: "square.and.arrow.up")
                             .frame(maxWidth: .infinity).padding(.vertical, 12)
                     }.buttonStyle(.borderedProminent)
@@ -1828,7 +1828,7 @@ private struct GameFilesBrowserScreen: View {
         exportCurrentFile = ""
         let destination = FileManager.default.temporaryDirectory
             .appendingPathComponent(selectedFolder.lastPathComponent + ".zip")
-        SVCrashLog.beginExport(folder: selectedFolder, destination: destination,
+        Steam2ipaCrashLog.beginExport(folder: selectedFolder, destination: destination,
             totalBytes: directorySize(selectedFolder), totalFiles: countFiles(selectedFolder))
         SteamLog.flush()
         Task {
@@ -1844,7 +1844,7 @@ private struct GameFilesBrowserScreen: View {
                         }
                     }
                 }.value
-                SVCrashLog.finishExport()
+                Steam2ipaCrashLog.finishExport()
                 let reportURL = destination.deletingPathExtension().appendingPathExtension("verification.txt")
                 let reportText = (try? String(contentsOf: reportURL, encoding: .utf8)) ?? ""
                 let reportLines = reportText.split(separator: "\n")
@@ -1861,7 +1861,7 @@ private struct GameFilesBrowserScreen: View {
                 self.selectedFolder = nil
                 showingPicker = true
             } catch {
-                SVCrashLog.finishExport()
+                Steam2ipaCrashLog.finishExport()
                 SteamLog.event(code: "EXPORT-099", severity: .error, message: "Game folder export failed", details: error.localizedDescription)
                 exportError = error.localizedDescription
             }
@@ -2331,7 +2331,7 @@ private struct DiagnosticsLogScreen: View {
         .confirmationDialog("Delete all diagnostic logs?", isPresented: $showingClearConfirmation, titleVisibility: .visible) {
             Button("Delete Logs", role: .destructive) {
                 SteamLog.clear()
-                SVCrashLog.clearAll()
+                Steam2ipaCrashLog.clearAll()
                 contents = SteamLog.readLogs()
             }
         }
