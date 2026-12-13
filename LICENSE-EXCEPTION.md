@@ -8,38 +8,38 @@
 
 ## 1. Third-Party Source Code
 
-Steam2ipa incorporates and adapts portions of the native Steam implementation originating from Madeira. The relevant implementation is located in the [SteamCore source directory](https://github.com/infifunk/Steam2ipa/tree/main/Sources/SteamVault/SteamCore).
+Steam2ipa incorporates and adapts portions of the native Steam implementation originating from Madeira. The relevant implementation is located in the [SteamCore source directory](https://github.com/infifunk/Steam2ipa/tree/main/Sources/Steam2ipa/SteamCore).
 
 Relevant source files include:
 
 ### Authentication
-- [SteamAuthAPI.swift](https://github.com/infifunk/Steam2ipa/blob/main/Sources/SteamVault/SteamCore/Auth/SteamAuthAPI.swift)
-- [SteamCredentialAuth.swift](https://github.com/infifunk/Steam2ipa/blob/main/Sources/SteamVault/SteamCore/Auth/SteamCredentialAuth.swift)
-- [SteamQRAuth.swift](https://github.com/infifunk/Steam2ipa/blob/main/Sources/SteamVault/SteamCore/Auth/SteamQRAuth.swift)
-- [SteamTokenStore.swift](https://github.com/infifunk/Steam2ipa/blob/main/Sources/SteamVault/SteamCore/Auth/SteamTokenStore.swift)
+- [SteamAuthAPI.swift](https://github.com/infifunk/Steam2ipa/blob/main/Sources/Steam2ipa/SteamCore/Auth/SteamAuthAPI.swift)
+- [SteamCredentialAuth.swift](https://github.com/infifunk/Steam2ipa/blob/main/Sources/Steam2ipa/SteamCore/Auth/SteamCredentialAuth.swift)
+- [SteamQRAuth.swift](https://github.com/infifunk/Steam2ipa/blob/main/Sources/Steam2ipa/SteamCore/Auth/SteamQRAuth.swift)
+- [SteamTokenStore.swift](https://github.com/infifunk/Steam2ipa/blob/main/Sources/Steam2ipa/SteamCore/Auth/SteamTokenStore.swift)
 
 ### Content, manifests and depot downloads
-- [ContentDecryptor.swift](https://github.com/infifunk/Steam2ipa/blob/main/Sources/SteamVault/SteamCore/Content/ContentDecryptor.swift)
-- [DepotDownloader.swift](https://github.com/infifunk/Steam2ipa/blob/main/Sources/SteamVault/SteamCore/Content/DepotDownloader.swift)
-- [DepotManifest.swift](https://github.com/infifunk/Steam2ipa/blob/main/Sources/SteamVault/SteamCore/Content/DepotManifest.swift)
-- [SteamLANPeer.swift](https://github.com/infifunk/Steam2ipa/blob/main/Sources/SteamVault/SteamCore/Content/SteamLANPeer.swift)
+- [ContentDecryptor.swift](https://github.com/infifunk/Steam2ipa/blob/main/Sources/Steam2ipa/SteamCore/Content/ContentDecryptor.swift)
+- [DepotDownloader.swift](https://github.com/infifunk/Steam2ipa/blob/main/Sources/Steam2ipa/SteamCore/Content/DepotDownloader.swift)
+- [DepotManifest.swift](https://github.com/infifunk/Steam2ipa/blob/main/Sources/Steam2ipa/SteamCore/Content/DepotManifest.swift)
+- [SteamLANPeer.swift](https://github.com/infifunk/Steam2ipa/blob/main/Sources/Steam2ipa/SteamCore/Content/SteamLANPeer.swift)
 
 ### Steam networking and protocol
-- [CMServerList.swift](https://github.com/infifunk/Steam2ipa/blob/main/Sources/SteamVault/SteamCore/Core/CMServerList.swift)
-- [LicenseListBox.swift](https://github.com/infifunk/Steam2ipa/blob/main/Sources/SteamVault/SteamCore/Core/LicenseListBox.swift)
-- [SteamCMSession.swift](https://github.com/infifunk/Steam2ipa/blob/main/Sources/SteamVault/SteamCore/Core/SteamCMSession.swift)
-- [SteamConnection.swift](https://github.com/infifunk/Steam2ipa/blob/main/Sources/SteamVault/SteamCore/Core/SteamConnection.swift)
-- [SteamError.swift](https://github.com/infifunk/Steam2ipa/blob/main/Sources/SteamVault/SteamCore/Core/SteamError.swift)
-- [SteamMessageCodec.swift](https://github.com/infifunk/Steam2ipa/blob/main/Sources/SteamVault/SteamCore/Core/SteamMessageCodec.swift)
-- [SteamProtocol.swift](https://github.com/infifunk/Steam2ipa/blob/main/Sources/SteamVault/SteamCore/Core/SteamProtocol.swift)
-- [SteamSession.swift](https://github.com/infifunk/Steam2ipa/blob/main/Sources/SteamVault/SteamCore/Core/SteamSession.swift)
+- [CMServerList.swift](https://github.com/infifunk/Steam2ipa/blob/main/Sources/Steam2ipa/SteamCore/Core/CMServerList.swift)
+- [LicenseListBox.swift](https://github.com/infifunk/Steam2ipa/blob/main/Sources/Steam2ipa/SteamCore/Core/LicenseListBox.swift)
+- [SteamCMSession.swift](https://github.com/infifunk/Steam2ipa/blob/main/Sources/Steam2ipa/SteamCore/Core/SteamCMSession.swift)
+- [SteamConnection.swift](https://github.com/infifunk/Steam2ipa/blob/main/Sources/Steam2ipa/SteamCore/Core/SteamConnection.swift)
+- [SteamError.swift](https://github.com/infifunk/Steam2ipa/blob/main/Sources/Steam2ipa/SteamCore/Core/SteamError.swift)
+- [SteamMessageCodec.swift](https://github.com/infifunk/Steam2ipa/blob/main/Sources/Steam2ipa/SteamCore/Core/SteamMessageCodec.swift)
+- [SteamProtocol.swift](https://github.com/infifunk/Steam2ipa/blob/main/Sources/Steam2ipa/SteamCore/Core/SteamProtocol.swift)
+- [SteamSession.swift](https://github.com/infifunk/Steam2ipa/blob/main/Sources/Steam2ipa/SteamCore/Core/SteamSession.swift)
 
 ### Library, installation and Steam integration
-- [SteamAppInfo.swift](https://github.com/infifunk/Steam2ipa/blob/main/Sources/SteamVault/SteamCore/Library/SteamAppInfo.swift)
-- [SteamLibraryFetcher.swift](https://github.com/infifunk/Steam2ipa/blob/main/Sources/SteamVault/SteamCore/Library/SteamLibraryFetcher.swift)
-- [SteamInstall.swift](https://github.com/infifunk/Steam2ipa/blob/main/Sources/SteamVault/SteamCore/SteamInstall.swift)
-- [SteamKeyValues.swift](https://github.com/infifunk/Steam2ipa/blob/main/Sources/SteamVault/SteamCore/SteamKeyValues.swift)
-- [SteamSignIn.swift](https://github.com/infifunk/Steam2ipa/blob/main/Sources/SteamVault/SteamCore/SteamSignIn.swift)
+- [SteamAppInfo.swift](https://github.com/infifunk/Steam2ipa/blob/main/Sources/Steam2ipa/SteamCore/Library/SteamAppInfo.swift)
+- [SteamLibraryFetcher.swift](https://github.com/infifunk/Steam2ipa/blob/main/Sources/Steam2ipa/SteamCore/Library/SteamLibraryFetcher.swift)
+- [SteamInstall.swift](https://github.com/infifunk/Steam2ipa/blob/main/Sources/Steam2ipa/SteamCore/SteamInstall.swift)
+- [SteamKeyValues.swift](https://github.com/infifunk/Steam2ipa/blob/main/Sources/Steam2ipa/SteamCore/SteamKeyValues.swift)
+- [SteamSignIn.swift](https://github.com/infifunk/Steam2ipa/blob/main/Sources/Steam2ipa/SteamCore/SteamSignIn.swift)
 
 The source files retain their applicable original copyright, SPDX and attribution notices. The list above identifies the relevant files in the current Steam2ipa tree; it does not claim that every line in every file originated in Madeira.
 
