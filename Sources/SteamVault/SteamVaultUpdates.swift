@@ -253,6 +253,71 @@ struct SteamVaultUpdatesScreen: View {
                     Label(error, systemImage: "exclamationmark.triangle.fill")
                         .font(.footnote).foregroundStyle(.red)
                 }
+                if model.hasUpdate && model.downloadedIPA == nil {
+                    Divider()
+                    Button {
+                        Task { await model.downloadUpdate() }
+                    } label: {
+                        HStack {
+                            Label("Update", systemImage: "arrow.down.circle.fill")
+                            Spacer()
+                            if model.isDownloading {
+                                if let progress = model.downloadProgress {
+                                    ProgressView(value: progress).frame(width: 72)
+                                    Text("\(Int(progress * 100))%").font(.caption.monospacedDigit())
+                                } else {
+                                    ProgressView()
+                                }
+                            }
+                        }
+                    }
+                    .disabled(model.isDownloading)
+                }
+                if let release = model.latest, let ipa = model.downloadedIPA, model.hasUpdate {
+                    Divider()
+                    Label("Install Update", systemImage: "checkmark.circle.fill")
+                        .font(.headline)
+                    if model.sideStoreAvailable {
+                        Button {
+                            var components = URLComponents()
+                            components.scheme = "sidestore"
+                            components.host = "install"
+                            components.queryItems = [URLQueryItem(name: "url", value: release.downloadURL.absoluteString)]
+                            guard let handoff = components.url else { return }
+                            UIApplication.shared.open(handoff) { opened in
+                                model.handoffMessage = opened
+                                    ? "SideStore was opened with the SteamVault update."
+                                    : "SideStore could not be opened. Try another install method."
+                            }
+                        } label: {
+                            Label("Install with SideStore", systemImage: "arrow.up.forward.app")
+                        }
+                    }
+                    if model.liveContainerAvailable {
+                        Button {
+                            var components = URLComponents()
+                            components.scheme = "livecontainer"
+                            components.host = "install"
+                            components.queryItems = [URLQueryItem(name: "url", value: release.downloadURL.absoluteString)]
+                            guard let handoff = components.url else { return }
+                            UIApplication.shared.open(handoff) { opened in
+                                model.handoffMessage = opened
+                                    ? "LiveContainer was opened with the SteamVault update."
+                                    : "LiveContainer could not be opened. Try another install method."
+                            }
+                        } label: {
+                            Label("Install with LiveContainer", systemImage: "arrow.up.forward.app")
+                        }
+                    }
+                    ShareLink(item: ipa) {
+                        Label("Save / Share IPA", systemImage: "folder")
+                    }
+                    if let message = model.handoffMessage {
+                        Text(message).font(.footnote).foregroundStyle(.secondary)
+                    }
+                    Text("The IPA is downloaded and verified before these options appear. Direct installation opens the selected installer with the published IPA URL. Save / Share IPA exports the verified local copy.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
             }
             if let release = model.latest {
                 Section("Latest Release") {
@@ -312,71 +377,6 @@ struct SteamVaultUpdatesScreen: View {
                         }
                         .tint(.accentColor)
                         .textSelection(.enabled)
-                }
-            }
-            if model.hasUpdate && model.downloadedIPA == nil {
-                Section {
-                    Button {
-                        Task { await model.downloadUpdate() }
-                    } label: {
-                        HStack {
-                            Label("Update", systemImage: "arrow.down.circle.fill")
-                            Spacer()
-                            if model.isDownloading {
-                                if let progress = model.downloadProgress {
-                                    ProgressView(value: progress).frame(width: 72)
-                                    Text("\(Int(progress * 100))%").font(.caption.monospacedDigit())
-                                } else {
-                                    ProgressView()
-                                }
-                            }
-                        }
-                    }
-                    .disabled(model.isDownloading)
-                }
-            }
-            if let release = model.latest, let ipa = model.downloadedIPA, model.hasUpdate {
-                Section("Install Update") {
-                    if model.sideStoreAvailable {
-                        Button {
-                            var components = URLComponents()
-                            components.scheme = "sidestore"
-                            components.host = "install"
-                            components.queryItems = [URLQueryItem(name: "url", value: release.downloadURL.absoluteString)]
-                            guard let handoff = components.url else { return }
-                            UIApplication.shared.open(handoff) { opened in
-                                model.handoffMessage = opened
-                                    ? "SideStore was opened with the SteamVault update."
-                                    : "SideStore could not be opened. Try another install method."
-                            }
-                        } label: {
-                            Label("Install with SideStore", systemImage: "arrow.up.forward.app")
-                        }
-                    }
-                    if model.liveContainerAvailable {
-                        Button {
-                            var components = URLComponents()
-                            components.scheme = "livecontainer"
-                            components.host = "install"
-                            components.queryItems = [URLQueryItem(name: "url", value: release.downloadURL.absoluteString)]
-                            guard let handoff = components.url else { return }
-                            UIApplication.shared.open(handoff) { opened in
-                                model.handoffMessage = opened
-                                    ? "LiveContainer was opened with the SteamVault update."
-                                    : "LiveContainer could not be opened. Try another install method."
-                            }
-                        } label: {
-                            Label("Install with LiveContainer", systemImage: "arrow.up.forward.app")
-                        }
-                    }
-                    ShareLink(item: ipa) {
-                        Label("Save / Share IPA", systemImage: "folder")
-                    }
-                    if let message = model.handoffMessage {
-                        Text(message).font(.footnote).foregroundStyle(.secondary)
-                    }
-                    Text("The IPA is downloaded and verified before these options appear. Direct installation opens the selected installer with the published IPA URL. Save / Share IPA exports the verified local copy.")
-                        .font(.footnote).foregroundStyle(.secondary)
                 }
             }
         }
