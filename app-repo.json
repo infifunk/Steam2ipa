@@ -3,7 +3,7 @@
   "identifier": "com.github.infifunk.steamvault.source",
   "subtitle": "Official SteamVault releases",
   "description": "The official SteamVault app source. Releases are published from the infifunk/SteamVault GitHub repository.",
-  "iconURL": "https://github.com/infifunk.png",
+  "iconURL": "https://raw.githubusercontent.com/infifunk/SteamVault/main/Sources/SteamVault/Assets.xcassets/AppIcon.appiconset/AppIcon.PNG",
   "website": "https://github.com/infifunk/SteamVault",
   "tintColor": "#66C0F4",
   "apps": [
@@ -22,14 +22,14 @@
       },
       "versions": [
         {
-          "version": "0.2.16",
-          "buildVersion": "3",
-          "date": "2026-12-12T16:22:31Z",
-          "localizedDescription": "# SteamVault v0.2.16 Update\r\n\r\n## Fixes And Improvements\r\n\r\n* Adopted GitHub markdown for update release notes in updates page.\r\n\r\n* Update now checks whether the release is higher than the IPA being used. If it is, a notification will appear asking you to update.\r\n- Update Path: Settings>Tap Version Number>Update\r\n\r\n* Markdown truncation fixed. Heading styles no longer go off the page in Update page.\r\n\r\n### **SteamVault is dedicated in improving the app and fixing bugs as they come up. If you have any problems please create an issue in GitHub.**\r\n\r\n**Full Changelog**: https://github.com/infifunk/SteamVault/compare/v0.2.15...v0.2.16",
-          "downloadURL": "https://github.com/infifunk/SteamVault/releases/download/v0.2.16/SteamVault-0.2.16.ipa",
-          "size": 2846665,
+          "version": "0.2.18",
+          "buildVersion": "1",
+          "date": "2026-12-13T02:26:04Z",
+          "localizedDescription": "# SteamVault v0.2.18 Update\r\n\r\n## New Features\r\n* Performance Page - Just like debug overlay, but a dedicated page.\r\n* Memory usage slider. You can now manually adjust the amount of memory SteamVault is now allowed to use. Some paths still use safe values so they don’t break.\r\n\r\n## Fixes & Improvements\r\n* Refined update page. Normal text boxes were deploying off view.\r\n* Tables were structured incorrectly.\r\n\r\n### SteamVault will continuously update to improve user experience. We hope you enjoy our app!",
+          "downloadURL": "https://github.com/infifunk/SteamVault/releases/download/v0.2.18/SteamVault-0.2.18.ipa",
+          "size": 2883148,
           "minOSVersion": "17.0",
-          "sha256": "e717f75ef30dfb38ba68a7944642bea2818aab39311c060f8f0d599bb76e86df"
+          "sha256": "01231c2876f18e21aba2db8cd3edb2e0681add27d1d10d61dc7eebfa5a9b04c1"
         }
       ]
     }
