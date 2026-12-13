@@ -3,13 +3,13 @@ import SwiftUI
 /// Compact draggable overlay backed by the same live telemetry as PerformanceScreen.
 struct DebugPerformanceOverlay: View {
     let accentColor: Color
-    @ObservedObject private var telemetry = SteamVaultTelemetry.shared
+    @ObservedObject private var telemetry = Steam2ipaTelemetry.shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: 7) {
             HStack(spacing: 6) {
                 Circle().fill(accentColor).frame(width: 7, height: 7)
-                Text("STEAMVAULT DEBUG").font(.system(size: 9, weight: .bold, design: .rounded)).tracking(1.1).foregroundStyle(accentColor)
+                Text("STEAM2IPA DEBUG").font(.system(size: 9, weight: .bold, design: .rounded)).tracking(1.1).foregroundStyle(accentColor)
             }
             metric("MEMORY", value: ByteCountFormatter.string(fromByteCount: Int64(clamping: telemetry.memoryBytes), countStyle: .memory))
             metric("APP CPU", value: telemetry.cpuPercent.map { String(format: "%.1f%%", $0) } ?? "Sampling…")
@@ -22,7 +22,7 @@ struct DebugPerformanceOverlay: View {
         .shadow(color: .black.opacity(0.12), radius: 8, y: 3)
         .fixedSize(horizontal: true, vertical: true)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("SteamVault live performance diagnostics")
+        .accessibilityLabel("Steam2ipa live performance diagnostics")
     }
 
     private func metric(_ name: String, value: String, color: Color? = nil) -> some View {
