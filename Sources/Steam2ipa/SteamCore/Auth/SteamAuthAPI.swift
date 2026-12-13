@@ -19,7 +19,7 @@ import Foundation
 /// mapped to a specific error. Request and response bodies are never logged.
 enum SteamAuthAPI {
     static func call(_ method: String, body: Data, httpMethod: String = "POST") async throws -> Data {
-        guard body.count <= SteamVaultPerformanceBudget.networkResponseLimitBytes else {
+        guard body.count <= Steam2ipaPerformanceBudget.networkResponseLimitBytes else {
             throw SteamError.authenticationFailed("Steam sign-in request exceeded the configured memory limit.")
         }
         let baseURL = "https://api.steampowered.com/IAuthenticationService/\(method)/v1/"
@@ -44,7 +44,7 @@ enum SteamAuthAPI {
 
         let (data, response): (Data, URLResponse)
         do {
-            (data, response) = try await SteamVaultBoundedNetwork.data(for: request, limit: SteamVaultPerformanceBudget.networkResponseLimitBytes)
+            (data, response) = try await Steam2ipaBoundedNetwork.data(for: request, limit: Steam2ipaPerformanceBudget.networkResponseLimitBytes)
         } catch {
             let ns = error as NSError
             let code = (error as? URLError)?.code.rawValue ?? ns.code
@@ -52,7 +52,7 @@ enum SteamAuthAPI {
             SteamLog.event(code: eventCode, severity: .error, message: "Steam authentication request failed", details: "stage=\(method); domain=\(ns.domain); code=\(code)")
             throw error
         }
-        guard data.count <= SteamVaultPerformanceBudget.networkResponseLimitBytes else {
+        guard data.count <= Steam2ipaPerformanceBudget.networkResponseLimitBytes else {
             throw SteamError.authenticationFailed("Steam returned an oversized sign-in response. Please try again.")
         }
         guard let http = response as? HTTPURLResponse else {
