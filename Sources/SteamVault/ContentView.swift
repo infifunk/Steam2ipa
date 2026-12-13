@@ -218,7 +218,7 @@ struct ContentView: View {
                     Image(systemName: "arrow.up.circle.fill").foregroundStyle(.white)
                     Button { tab = .settings } label: {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("SteamVault update available").font(.subheadline.weight(.semibold))
+                            Text("Steam2ipa update available").font(.subheadline.weight(.semibold))
                             Text("Version \(cached.version) is ready to view in Settings → Updates.")
                                 .font(.caption).opacity(0.9)
                         }
@@ -248,14 +248,14 @@ struct ContentView: View {
             Button("Export Crash Log") { showCrashExport = true }
             Button("Later", role: .cancel) {}
         } message: {
-            Text("SteamVault saved an SVcrash-log.txt report. Export it to share the diagnostic details. To resume an interrupted ZIP, select the same game folder in Storage and choose Export again; SteamVault will continue from the last verified file.")
+            Text("Steam2ipa saved an SVcrash-log.txt report. Export it to share the diagnostic details. To resume an interrupted ZIP, select the same game folder in Storage and choose Export again; Steam2ipa will continue from the last verified file.")
         }
         .sheet(isPresented: $showCrashExport) {
             NavigationStack {
                 VStack(spacing: 18) {
                     Image(systemName: "doc.text.magnifyingglass").font(.system(size: 42)).foregroundStyle(.orange)
                     Text("SVcrash-log.txt").font(.headline)
-                    Text("This report is kept in SteamVault until another unexpected termination replaces it.")
+                    Text("This report is kept in Steam2ipa until another unexpected termination replaces it.")
                         .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
                     ShareLink(item: SVCrashLog.logURL) {
                         Label("Export Crash Log", systemImage: "square.and.arrow.up")
@@ -483,7 +483,7 @@ private struct SteamVaultOnboardingView: View {
                     .font(.system(size: 62, weight: .medium))
                     .foregroundStyle(accent)
             }
-            Text("Welcome to SteamVault")
+            Text("Welcome to Steam2ipa")
                 .font(.system(size: 34, weight: .bold, design: .rounded))
                 .multilineTextAlignment(.center)
             Text("Your Steam library, downloads, and game files — organized in one place.")
@@ -512,7 +512,7 @@ private struct SteamVaultOnboardingView: View {
         VStack(alignment: .leading, spacing: 22) {
             Text("Make it yours")
                 .font(.largeTitle.bold())
-            Text("Choose how SteamVault looks and whether it should keep diagnostic logs.")
+            Text("Choose how Steam2ipa looks and whether it should keep diagnostic logs.")
                 .foregroundStyle(.secondary)
 
             VStack(alignment: .leading, spacing: 12) {
@@ -539,7 +539,7 @@ private struct SteamVaultOnboardingView: View {
                     Label("Diagnostic logging", systemImage: "doc.text.magnifyingglass")
                         .font(.headline)
                 }
-                Text("When enabled, SteamVault saves local troubleshooting logs for sign-in, downloads, exports, and app events. Passwords and authentication tokens are not logged. You can change this later in Settings.")
+                Text("When enabled, Steam2ipa saves local troubleshooting logs for sign-in, downloads, exports, and app events. Passwords and authentication tokens are not logged. You can change this later in Settings.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
@@ -846,7 +846,7 @@ private struct GameScreen: View {
                     LabeledContent("Install folder", value: app.installDir.isEmpty ? "Not provided" : app.installDir)
                 } else {
                     Text("About").font(.title3.bold())
-                    Text("SteamVault downloads Windows game content that your Steam account is licensed to access. Files are saved locally on your iPhone.")
+                    Text("Steam2ipa downloads Windows game content that your Steam account is licensed to access. Files are saved locally on your iPhone.")
                         .foregroundStyle(.secondary)
                 }
                 if library.lastDownloadAppID == app.appID,
@@ -941,7 +941,7 @@ private struct DownloadsScreen: View {
             }
 
             Section {
-                Label("Files are saved in On My iPhone › SteamVault › Downloads.", systemImage: "folder")
+                Label("Files are saved in On My iPhone › Steam2ipa › Downloads.", systemImage: "folder")
                     .font(.footnote).foregroundStyle(.secondary)
             }
         }
@@ -989,7 +989,7 @@ private struct InstalledDownloadRow: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("This removes the downloaded game files from SteamVault. It does not affect your Steam account.")
+            Text("This removes the downloaded game files from Steam2ipa. It does not affect your Steam account.")
         }
     }
 }
@@ -1207,7 +1207,7 @@ private struct AccountScreen: View {
                 if let error = library.errorMessage { Text(error).font(.footnote).foregroundStyle(.red) }
             }
             Section {
-                Text("Steam authentication is handled directly by Steam. Credentials are not stored by SteamVault.")
+                Text("Steam authentication is handled directly by Steam. Credentials are not stored by Steam2ipa.")
                     .font(.footnote).foregroundStyle(.secondary)
             }
         }
@@ -1300,12 +1300,12 @@ private struct SettingsScreen: View {
                 } label: {
                     Label("Performance", systemImage: "gauge.with.dots.needle.67percent")
                 }
-                Text("Configure SteamVault's shared internal memory budget and review device resource information.")
+                Text("Configure Steam2ipa's shared internal memory budget and review device resource information.")
                     .font(.footnote).foregroundStyle(.secondary)
             }
             Section("Debug") {
                 Toggle("Enable Debug Overlay", isOn: $debugOverlayEnabled)
-                Text("Shows live SteamVault process CPU load, physical memory footprint, and device thermal state across every screen. Updates approximately once per second.")
+                Text("Shows live Steam2ipa process CPU load, physical memory footprint, and device thermal state across every screen. Updates approximately once per second.")
                     .font(.footnote).foregroundStyle(.secondary)
                 Toggle("Enable Diagnostics Log", isOn: Binding(get: { SteamLog.isEnabled }, set: { SteamLog.setEnabled($0) }))
                 Text("Off by default. Records Steam login, network, download and verification events locally. Credentials and tokens are never logged.")
@@ -1317,7 +1317,7 @@ private struct SettingsScreen: View {
                         DownloadBackgroundService.shared.setSilentAudioEnabled($0)
                     }
                 ))
-                Text("Optional compatibility mode that may help an active download continue when SteamVault is backgrounded. It is off by default, runs only during a download, and iOS can still interrupt it.")
+                Text("Optional compatibility mode that may help an active download continue when Steam2ipa is backgrounded. It is off by default, runs only during a download, and iOS can still interrupt it.")
                     .font(.footnote).foregroundStyle(.secondary)
                 Button(role: .destructive) { softReset() } label: {
                     Label("Soft App Reset", systemImage: "arrow.counterclockwise")
@@ -1326,12 +1326,12 @@ private struct SettingsScreen: View {
                     .font(.footnote).foregroundStyle(.secondary)
             }
             Section("Credits") {
-                LabeledContent("SteamVault", value: "Created by infifunk")
+                LabeledContent("Steam2ipa", value: "Created by infifunk")
                 Link(destination: URL(string: "https://github.com/infifunk")!) {
                     Label("github.com/infifunk", systemImage: "link")
                 }
-                Link(destination: URL(string: "https://github.com/infifunk/SteamVault")!) {
-                    Label("SteamVault Repository", systemImage: "chevron.left.forwardslash.chevron.right")
+                Link(destination: URL(string: "https://github.com/infifunk/Steam2ipa")!) {
+                    Label("Steam2ipa Repository", systemImage: "chevron.left.forwardslash.chevron.right")
                 }
             }
             Section {
@@ -1340,7 +1340,7 @@ private struct SettingsScreen: View {
                 } label: {
                     LabeledContent("Version", value: steamVaultDisplayVersion)
                 }
-                Text("SteamVault is independent and is not affiliated with Valve.")
+                Text("Steam2ipa is independent and is not affiliated with Valve.")
                     .font(.footnote).foregroundStyle(.secondary)
             }
         }
@@ -1373,7 +1373,7 @@ private struct InternalStorageScreen: View {
                             .font(.headline.monospacedDigit())
                     }
                     ProgressView(value: Double(usedBytes), total: Double(max(usedBytes, 1))).tint(.blue)
-                    Text("Space currently occupied by SteamVault's local files and caches.")
+                    Text("Space currently occupied by Steam2ipa's local files and caches.")
                         .font(.footnote).foregroundStyle(.secondary)
                 }.padding(.vertical, 6)
             }
@@ -1410,7 +1410,7 @@ private struct InternalStorageScreen: View {
                 Button(role: .destructive) { showingReset = true } label: {
                     Label("Reset App State", systemImage: "exclamationmark.triangle.fill")
                 }
-                Text("Deletes game files, caches, saved Steam credentials, and app preferences. SteamVault itself stays installed.")
+                Text("Deletes game files, caches, saved Steam credentials, and app preferences. Steam2ipa itself stays installed.")
                     .font(.footnote).foregroundStyle(.secondary)
             }
             if let message {
@@ -1430,9 +1430,9 @@ private struct InternalStorageScreen: View {
                 refreshStorage()
             }
         } message: {
-            Text("This does not sign you out or reset SteamVault preferences.")
+            Text("This does not sign you out or reset Steam2ipa preferences.")
         }
-        .confirmationDialog("Reset SteamVault to its initial state?", isPresented: $showingReset, titleVisibility: .visible) {
+        .confirmationDialog("Reset Steam2ipa to its initial state?", isPresented: $showingReset, titleVisibility: .visible) {
             Button("Reset App State", role: .destructive) { resetAppState() }
         } message: {
             Text("This permanently deletes downloaded files, caches, Steam login credentials, and all app preferences. The app will remain installed.")
@@ -1485,7 +1485,7 @@ private struct InternalStorageScreen: View {
         UserDefaults.standard.set("System", forKey: "steamvault.appearance")
         UserDefaults.standard.set(VaultVisualTheme.steam.rawValue, forKey: "steamvault.visualTheme")
         UserDefaults.standard.set("Tabs", forKey: "steamvault.navigationStyle")
-        message = "SteamVault has been reset. The app remains installed."
+        message = "Steam2ipa has been reset. The app remains installed."
         refreshStorage()
     }
 }
@@ -2137,7 +2137,7 @@ private struct ZIPValidatorScreen: View {
                 VStack(alignment: .leading, spacing: 12) {
                     Image(systemName: "checkmark.seal").font(.system(size: 38)).foregroundStyle(.blue)
                     Text("Independent ZIP Verification").font(.title2.bold())
-                    Text("Run either comparison independently. Local comparison checks the ZIP against files installed in SteamVault Storage. Steam verification checks it against official Steam depot manifests and chunks.")
+                    Text("Run either comparison independently. Local comparison checks the ZIP against files installed in Steam2ipa Storage. Steam verification checks it against official Steam depot manifests and chunks.")
                         .font(.footnote).foregroundStyle(.secondary)
                     Button { isImporting = true } label: {
                         Label("Choose Game ZIP", systemImage: "doc.badge.plus")
@@ -2300,9 +2300,9 @@ private struct DiagnosticsLogScreen: View {
                 exportRow("Steam Login", fileName: "SteamLogin-log.txt", icon: "person.badge.key")
                 exportRow("Game Downloads", fileName: "GameDownload-log.txt", icon: "arrow.down.circle")
                 exportRow("Game Exports", fileName: "GameExport-log.txt", icon: "archivebox")
-                exportRow("SteamVault App", fileName: "SteamVault-log.txt", icon: "app")
+                exportRow("Steam2ipa App", fileName: "Steam2ipa-log.txt", icon: "app")
             }
-            Section("SteamVault App Log") {
+            Section("Steam2ipa App Log") {
                 ScrollView(.vertical) {
                     Text(contents.isEmpty ? "No diagnostic entries yet." : contents)
                         .font(.system(.caption, design: .monospaced))
