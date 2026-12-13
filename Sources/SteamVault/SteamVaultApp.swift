@@ -1,7 +1,7 @@
 import SwiftUI
 
 @main
-struct SteamVaultApp: App {
+struct Steam2ipaApp: App {
     init() {
         SVCrashLog.beginSession()
         SteamLog.beginAppSession()
