@@ -5,8 +5,8 @@ import MachO
 
 /// One source of truth for the Performance page and draggable debug overlay.
 @MainActor
-final class SteamVaultTelemetry: ObservableObject {
-    static let shared = SteamVaultTelemetry()
+final class Steam2ipaTelemetry: ObservableObject {
+    static let shared = Steam2ipaTelemetry()
 
     @Published private(set) var memoryBytes: UInt64 = 0
     @Published private(set) var cpuPercent: Double?
