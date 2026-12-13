@@ -15,7 +15,7 @@
 
 ## Current release
 
-**v0.2.16** · [Download IPA](https://github.com/infifunk/SteamVault/releases/download/v0.2.16/SteamVault-0.2.16.ipa) · [Release notes](https://github.com/infifunk/SteamVault/releases/tag/v0.2.16) · [Full changelog](https://github.com/infifunk/SteamVault/compare/v0.2.15...v0.2.16) · [All releases](https://github.com/infifunk/SteamVault/releases)
+**v0.2.18 (next build)** · [Latest released IPA (v0.2.16)](https://github.com/infifunk/SteamVault/releases/download/v0.2.16/SteamVault-0.2.16.ipa) · [Release notes](https://github.com/infifunk/SteamVault/releases/tag/v0.2.16) · [Full changelog](https://github.com/infifunk/SteamVault/compare/v0.2.15...v0.2.16) · [All releases](https://github.com/infifunk/SteamVault/releases)
 
 The published IPA is unsigned and must be signed with a compatible method before installation.
 
