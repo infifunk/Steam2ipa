@@ -1,6 +1,6 @@
 {
   "name": "Steam2ipa",
-  "identifier": "com.github.infifunk.steamvault.source",
+  "identifier": "com.infifunk.steam2ipa.source",
   "subtitle": "Official Steam2ipa releases",
   "description": "The official Steam2ipa app source. Releases are published from the infifunk/Steam2ipa GitHub repository.",
   "iconURL": "https://github.com/infifunk.png",
@@ -9,7 +9,7 @@
   "apps": [
     {
       "name": "Steam2ipa",
-      "bundleIdentifier": "com.github.infifunk.steamvault",
+      "bundleIdentifier": "com.infifunk.steam2ipa",
       "developerName": "infifunk",
       "subtitle": "Steam library and game-file manager",
       "localizedDescription": "Download and manage game files from your own Steam library, validate archives, and manage local storage. Steam2ipa does not emulate or run PC games.",
