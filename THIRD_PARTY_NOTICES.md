@@ -3,7 +3,7 @@
 ## Native Steam implementation
 
 Steam2ipa's native Steam authentication, Steam CM session, owned-library, depot-download,
-manifest and content-decoding components in `Sources/SteamVault/SteamCore/` are derived
+manifest and content-decoding components in `Sources/Steam2ipa/SteamCore/` are derived
 from the SwiftSteam implementation in [willfaust/Madeira](https://github.com/willfaust/Madeira),
 which credits Jfishin and 125hz. Source files retain their SPDX and copyright headers.
 They are distributed under GPL-3.0-or-later, with the Madeira Converter Exception where
@@ -21,7 +21,7 @@ This notice is not legal advice.
 
 ## Zstandard educational decoder
 
-`Sources/SteamVault/SteamCore/Content/zstd_edu.c` is the educational Zstandard decoder
+`Sources/Steam2ipa/SteamCore/Content/zstd_edu.c` is the educational Zstandard decoder
 from Meta Platforms, distributed under the BSD-3-Clause option. See
 [LICENSES/ZSTD-BSD.txt](LICENSES/ZSTD-BSD.txt).
 
