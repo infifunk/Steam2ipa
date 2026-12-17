@@ -81,7 +81,7 @@ jobs:
                 developerName: "infifunk",
                 subtitle: "Steam library and game-file manager",
                 localizedDescription: "Download and manage game files from your own Steam library, validate archives, and manage local storage. This release is a game-file manager and does not emulate or run PC games.",
-                iconURL: "https://raw.githubusercontent.com/infifunk/Steam2ipa/main/Sources/Steam2ipa/Assets.xcassets/AppIcon.appiconset/AppIcon.PNG",
+                iconURL: "https://raw.githubusercontent.com/infifunk/Steam2ipa/main/Sources/Steam2ipa/Assets.xcassets/AppIcon.appiconset/AppIcon.png",
                 screenshotURLs: [
                   "https://raw.githubusercontent.com/infifunk/Steam2ipa/main/screenshots/steam2ipa-1.png",
                   "https://raw.githubusercontent.com/infifunk/Steam2ipa/main/screenshots/steam2ipa-2.png",
