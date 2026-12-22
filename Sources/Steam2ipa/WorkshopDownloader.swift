@@ -145,6 +145,7 @@ final class WorkshopDownloader: ObservableObject {
         }
         activeItem = item
         activeFolder = folder
+        lastError = ""
         completedFolder = nil
         isDownloading = true
         WorkshopDownloadCoordinator.isActive = true
@@ -184,6 +185,7 @@ final class WorkshopDownloader: ObservableObject {
             )
             installed.removeAll { $0.id == item.id && $0.appID == item.appID }
             installed.insert(record, at: 0)
+            availableUpdates.removeValue(forKey: item.id)
             saveInstalled()
             completedFolder = folder
         }
@@ -208,6 +210,7 @@ final class WorkshopDownloader: ObservableObject {
         guard !installed.isEmpty else { return [] }
         do {
             let latest = try await SteamWorkshopAPI.details(ids: installed.map(\.id))
+            availableUpdates = [:]
             var changed = Set<String>()
             for record in installed {
                 if let item = latest.first(where: { $0.id == record.id }),
