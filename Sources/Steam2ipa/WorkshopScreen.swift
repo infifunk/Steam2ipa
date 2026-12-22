@@ -39,6 +39,8 @@ struct WorkshopScreen: View {
         .sheet(item: $selectedItem) { item in
             WorkshopItemDetailSheet(item: item, isQueued: downloader.queue.contains(where: { $0.id == item.id }),
                                     isInstalled: downloader.installed.contains(where: { $0.id == item.id && $0.appID == app.appID }),
+                                    isFavorite: downloader.isFavorite(item.id),
+                                    toggleFavorite: { downloader.toggleFavorite(item.id) },
                                     download: { downloader.enqueue(item) })
                 .presentationDetents([.medium, .large])
                 .presentationDragIndicator(.visible)
@@ -140,8 +142,10 @@ struct WorkshopScreen: View {
                             WorkshopItemRow(item: item,
                                             isQueued: downloader.queue.contains(where: { $0.id == item.id }),
                                             isInstalled: downloader.installed.contains(where: { $0.id == item.id && $0.appID == app.appID }),
+                                            isFavorite: downloader.isFavorite(item.id),
                                             hasUpdate: updateIDs.contains(item.id),
                                             open: { selectedItem = item },
+                                            toggleFavorite: { downloader.toggleFavorite(item.id) },
                                             download: { downloader.enqueue(item) })
                         }
                         Button("Load More") {
@@ -313,8 +317,10 @@ private struct WorkshopItemRow: View {
     let item: SteamWorkshopItem
     let isQueued: Bool
     let isInstalled: Bool
+    let isFavorite: Bool
     let hasUpdate: Bool
     let open: () -> Void
+    let toggleFavorite: () -> Void
     let download: () -> Void
 
     var body: some View {
@@ -350,6 +356,11 @@ private struct WorkshopItemRow: View {
                     } else if isQueued {
                         Text("QUEUED").font(.system(size: 9, weight: .bold)).foregroundStyle(.secondary)
                     }
+                    Button(action: toggleFavorite) {
+                        Image(systemName: isFavorite ? "heart.fill" : "heart")
+                            .font(.subheadline).foregroundStyle(isFavorite ? .pink : .secondary)
+                    }
+                    .buttonStyle(.plain)
                     Button(action: download) {
                         Image(systemName: isQueued || isInstalled && !hasUpdate ? "checkmark" : "arrow.down.circle.fill")
                             .font(.title3)
@@ -368,6 +379,8 @@ private struct WorkshopItemDetailSheet: View {
     let item: SteamWorkshopItem
     let isQueued: Bool
     let isInstalled: Bool
+    let isFavorite: Bool
+    let toggleFavorite: () -> Void
     let download: () -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var pageInfo = SteamWorkshopPageInfo.empty
@@ -421,6 +434,11 @@ private struct WorkshopItemDetailSheet: View {
                         .font(.body)
                         .textSelection(.enabled)
                     HStack {
+                        Button(action: toggleFavorite) {
+                            Image(systemName: isFavorite ? "heart.fill" : "heart")
+                                .font(.title3).foregroundStyle(isFavorite ? .pink : .secondary)
+                        }
+                        .buttonStyle(.bordered)
                         Button(action: { download(); dismiss() }) {
                             Label(isQueued ? "In Download Queue" : (isInstalled ? "Download Again" : "Download"),
                                   systemImage: "arrow.down.circle.fill")
