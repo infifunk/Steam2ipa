@@ -17,6 +17,18 @@ struct SteamWorkshopItem: Identifiable, Codable, Equatable {
 enum SteamWorkshopAPI {
     private static let detailsURL = URL(string: "https://api.steampowered.com/ISteamRemoteStorage/GetPublishedFileDetails/v1/")!
 
+    static func workshopID(from input: String) -> String? {
+        let value = input.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !value.isEmpty && value.allSatisfy(\.isNumber) && value != "0" { return value }
+        guard let components = URLComponents(string: value),
+              let host = components.host?.lowercased(),
+              ["steamcommunity.com", "www.steamcommunity.com"].contains(host),
+              components.path.contains("/sharedfiles/filedetails"),
+              let id = components.queryItems?.first(where: { $0.name == "id" })?.value,
+              !id.isEmpty, id != "0", id.allSatisfy(\.isNumber) else { return nil }
+        return id
+    }
+
     static func details(ids: [String]) async throws -> [SteamWorkshopItem] {
         var results: [SteamWorkshopItem] = []
         for start in stride(from: 0, to: ids.count, by: 100) {
