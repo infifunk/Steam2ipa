@@ -2,9 +2,15 @@ import Foundation
 import Combine
 import SteamEngine
 
-@MainActor
-enum WorkshopDownloadCoordinator {
-    static var isActive = false
+struct WorkshopInstalledItem: Codable, Identifiable, Equatable {
+    var id: String
+    var title: String
+    var appID: UInt32
+    var updatedAt: Int
+    var installedAt: Date
+    var folderPath: String
+    var previewURL: String
+    var fileSize: Int64
 }
 
 @MainActor
@@ -15,10 +21,21 @@ final class WorkshopDownloader: ObservableObject {
     @Published private(set) var currentFile = ""
     @Published private(set) var totalBytes: Int64 = 0
     @Published private(set) var isDownloading = false
+    @Published private(set) var isConnected = false
+    @Published private(set) var queue: [SteamWorkshopItem] = []
+    @Published private(set) var installed: [WorkshopInstalledItem] = []
     @Published private(set) var completedFolder: URL?
+    @Published private(set) var activeItem: SteamWorkshopItem?
 
     private let engine = SteamengineNewEngine()
     private var pollTask: Task<Void, Never>?
+    private var activeFolder: URL?
+    private var storeURL: URL? {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first?
+            .appendingPathComponent("Steam2ipa/Workshop/library.json")
+    }
+
+    init() { loadInstalled() }
 
     func connect() async {
         guard let engine else {
@@ -37,81 +54,91 @@ final class WorkshopDownloader: ObservableObject {
             lastError = "Steam2ipa's private application storage is unavailable."
             return
         }
-        let cache = support.appendingPathComponent("WorkshopEngine", isDirectory: true)
-        let path = cache.path
-        let account = tokens.accountName
-        // Steam2ipa's saved refresh token is the CM token already used by its native session.
-        let token = tokens.refreshToken
+        let path = support.appendingPathComponent("Steam2ipa/WorkshopEngine", isDirectory: true).path
         status = "Connecting to Steam…"
         lastError = ""
+        let account = tokens.accountName
+        let token = tokens.refreshToken
         let result = await Task.detached(priority: .userInitiated) {
             engine.loginWithToken(account, token: token, cachePath: path)
         }.value
         if !result.isEmpty {
             status = "Connection failed"
             lastError = result
+            isConnected = false
             return
         }
         status = engine.status()
+        isConnected = engine.isAuthenticated()
         lastError = engine.lastError()
     }
 
-    func download(itemID: String, appID: UInt32) {
-        guard let engine else {
-            lastError = "The Workshop engine is unavailable."
-            return
-        }
-        guard !isDownloading else { return }
-        let cleanID = itemID.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !cleanID.isEmpty, cleanID.allSatisfy(\.isNumber) else {
-            lastError = "Enter a numeric Steam Workshop item ID."
-            return
-        }
+    func enqueue(_ item: SteamWorkshopItem) {
+        guard !queue.contains(where: { $0.id == item.id }),
+              activeItem?.id != item.id else { return }
+        queue.append(item)
+        lastError = ""
+        if !isDownloading { startNext() }
+    }
+
+    func removeQueued(_ item: SteamWorkshopItem) {
+        queue.removeAll { $0.id == item.id }
+    }
+
+    func startNext() {
+        guard !isDownloading, !queue.isEmpty else { return }
+        let item = queue.removeFirst()
+        start(item)
+    }
+
+    private func start(_ item: SteamWorkshopItem) {
+        guard let engine else { lastError = "Workshop engine unavailable."; return }
+        guard isConnected else { lastError = "Connect to Steam before downloading."; return }
         guard let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first else {
             lastError = "Steam2ipa's Documents folder is unavailable."
             return
         }
         let folder = documents.appendingPathComponent("Workshop", isDirectory: true)
-            .appendingPathComponent(String(appID), isDirectory: true)
-            .appendingPathComponent(cleanID, isDirectory: true)
+            .appendingPathComponent(String(item.appID), isDirectory: true)
+            .appendingPathComponent(item.id, isDirectory: true)
         do {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         } catch {
             lastError = error.localizedDescription
+            startNext()
             return
         }
-        let result = engine.downloadWorkshopItem(cleanID, targetDir: folder.path)
+        let result = engine.downloadWorkshopItem(item.id, targetDir: folder.path)
         guard result.isEmpty else {
             lastError = result
-            status = "Download failed"
+            startNext()
             return
         }
+        activeItem = item
+        activeFolder = folder
+        completedFolder = nil
         isDownloading = true
         WorkshopDownloadCoordinator.isActive = true
         progress = 0
-        totalBytes = 0
+        totalBytes = item.fileSize
         currentFile = ""
-        lastError = ""
-        completedFolder = nil
         status = "Preparing Workshop download…"
         pollTask?.cancel()
         pollTask = Task { [weak self] in
             guard let self else { return }
             while !Task.isCancelled {
-                self.status = engine.status()
+                let state = engine.status()
+                self.status = state
                 self.lastError = engine.lastError()
                 self.progress = min(1, max(0, engine.progress()))
                 self.currentFile = engine.currentFile()
-                self.totalBytes = engine.downloadBytes()
-                if self.status == "Download complete" {
-                    self.completedFolder = folder
-                    self.isDownloading = false
-                    WorkshopDownloadCoordinator.isActive = false
+                self.totalBytes = max(self.totalBytes, engine.downloadBytes())
+                if state == "Download complete" {
+                    self.finishActive(success: true)
                     return
                 }
-                if self.status == "Download failed" || self.status == "Download cancelled" {
-                    self.isDownloading = false
-                    WorkshopDownloadCoordinator.isActive = false
+                if state == "Download failed" || state == "Download cancelled" {
+                    self.finishActive(success: false)
                     return
                 }
                 try? await Task.sleep(for: .milliseconds(500))
@@ -119,8 +146,72 @@ final class WorkshopDownloader: ObservableObject {
         }
     }
 
-    func cancel() {
-        engine?.cancelDownload()
+    private func finishActive(success: Bool) {
+        if success, let item = activeItem, let folder = activeFolder {
+            let record = WorkshopInstalledItem(
+                id: item.id, title: item.title, appID: item.appID,
+                updatedAt: item.updatedAt, installedAt: Date(),
+                folderPath: folder.path, previewURL: item.imageURL, fileSize: item.fileSize
+            )
+            installed.removeAll { $0.id == item.id && $0.appID == item.appID }
+            installed.insert(record, at: 0)
+            saveInstalled()
+            completedFolder = folder
+        }
+        isDownloading = false
+        WorkshopDownloadCoordinator.isActive = false
+        activeItem = nil
+        activeFolder = nil
+        if !queue.isEmpty { startNext() }
     }
 
+    func cancel() { engine?.cancelDownload() }
+
+    func removeInstalled(_ item: WorkshopInstalledItem) {
+        if FileManager.default.fileExists(atPath: item.folderPath) {
+            try? FileManager.default.removeItem(atPath: item.folderPath)
+        }
+        installed.removeAll { $0.id == item.id && $0.appID == item.appID }
+        saveInstalled()
+    }
+
+    func checkForUpdates() async -> Set<String> {
+        guard !installed.isEmpty else { return [] }
+        do {
+            let latest = try await SteamWorkshopAPI.details(ids: installed.map(\.id))
+            var changed = Set<String>()
+            for record in installed {
+                if let item = latest.first(where: { $0.id == record.id }),
+                   item.updatedAt > record.updatedAt {
+                    changed.insert(record.id)
+                }
+            }
+            return changed
+        } catch {
+            lastError = error.localizedDescription
+            return []
+        }
+    }
+
+    func reveal(_ item: WorkshopInstalledItem) -> URL? {
+        guard FileManager.default.fileExists(atPath: item.folderPath) else { return nil }
+        return URL(fileURLWithPath: item.folderPath, isDirectory: true)
+    }
+
+    private func loadInstalled() {
+        guard let url = storeURL, let data = try? Data(contentsOf: url),
+              let records = try? JSONDecoder().decode([WorkshopInstalledItem].self, from: data) else { return }
+        installed = records.filter { FileManager.default.fileExists(atPath: $0.folderPath) }
+    }
+
+    private func saveInstalled() {
+        guard let url = storeURL else { return }
+        do {
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            let data = try JSONEncoder().encode(installed)
+            try data.write(to: url, options: .atomic)
+        } catch {
+            lastError = "Couldn't save Workshop library: \(error.localizedDescription)"
+        }
+    }
 }
