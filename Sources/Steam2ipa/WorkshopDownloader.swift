@@ -24,6 +24,7 @@ final class WorkshopDownloader: ObservableObject {
     @Published private(set) var isConnected = false
     @Published private(set) var queue: [SteamWorkshopItem] = []
     @Published private(set) var installed: [WorkshopInstalledItem] = []
+    @Published private(set) var availableUpdates: [String: SteamWorkshopItem] = [:]
     @Published private(set) var completedFolder: URL?
     @Published private(set) var activeItem: SteamWorkshopItem?
 
@@ -184,12 +185,26 @@ final class WorkshopDownloader: ObservableObject {
                 if let item = latest.first(where: { $0.id == record.id }),
                    item.updatedAt > record.updatedAt {
                     changed.insert(record.id)
+                    availableUpdates[record.id] = item
                 }
             }
             return changed
         } catch {
             lastError = error.localizedDescription
             return []
+        }
+    }
+
+    func updateInstalled(_ item: WorkshopInstalledItem) {
+        guard let latest = availableUpdates[item.id] else { return }
+        enqueue(latest)
+    }
+
+    func updateAll() {
+        for item in installed {
+            if let latest = availableUpdates[item.id] {
+                enqueue(latest)
+            }
         }
     }
 
