@@ -16,6 +16,7 @@ struct WorkshopScreen: View {
     @State private var updateIDs: Set<String> = []
     @State private var page = 1
     @State private var hasSearched = false
+    @AppStorage("steam2ipa.workshop.autoUpdate") private var autoUpdate = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -53,6 +54,7 @@ struct WorkshopScreen: View {
             await downloader.connect()
             if !hasSearched { await search() }
             updateIDs = await downloader.checkForUpdates()
+            if autoUpdate { downloader.updateAll() }
             await loadFavorites()
         }
         .task(id: searchText + sort.rawValue + selectedTab) {
@@ -248,6 +250,11 @@ struct WorkshopScreen: View {
                         }
                     }
                 }
+            }
+            Section("Preferences") {
+                Toggle("Automatically queue updates when opened", isOn: $autoUpdate)
+                Text("When enabled, Steam2ipa checks installed Workshop items and queues available updates each time this screen opens.")
+                    .font(.caption).foregroundStyle(.secondary)
             }
             Section {
                 HStack {
