@@ -6,6 +6,9 @@ concurrency:
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - feature/workshop-downloader
 
 permissions:
   actions: write
