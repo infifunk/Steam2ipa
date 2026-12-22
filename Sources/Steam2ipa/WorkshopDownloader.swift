@@ -123,7 +123,4 @@ final class WorkshopDownloader: ObservableObject {
         engine?.cancelDownload()
     }
 
-    deinit {
-        pollTask?.cancel()
-    }
 }
