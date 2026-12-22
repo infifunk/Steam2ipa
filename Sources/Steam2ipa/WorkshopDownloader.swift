@@ -149,6 +149,10 @@ final class WorkshopDownloader: ObservableObject {
         completedFolder = nil
         isDownloading = true
         WorkshopDownloadCoordinator.isActive = true
+        SteamLog.event("[steam-workshop] download started id=\(item.id) app=\(item.appID)")
+        DownloadBackgroundService.shared.start(name: item.title, appID: item.appID) { [weak self] in
+            self?.cancel()
+        }
         progress = 0
         totalBytes = item.fileSize
         currentFile = ""
@@ -163,6 +167,9 @@ final class WorkshopDownloader: ObservableObject {
                 self.progress = min(1, max(0, engine.progress()))
                 self.currentFile = engine.currentFile()
                 self.totalBytes = max(self.totalBytes, engine.downloadBytes())
+                let total = UInt64(max(1, self.totalBytes))
+                let done = UInt64(max(0, Int64(Double(total) * self.progress)))
+                DownloadBackgroundService.shared.update(doneBytes: done, totalBytes: total)
                 if state == "Download complete" {
                     self.finishActive(success: true)
                     return
@@ -177,6 +184,8 @@ final class WorkshopDownloader: ObservableObject {
     }
 
     private func finishActive(success: Bool) {
+        DownloadBackgroundService.shared.finish(success: success, message: success ? nil : lastError)
+        SteamLog.event(success ? "[steam-workshop] download completed" : "[steam-workshop] download stopped: \(lastError)")
         if success, let item = activeItem, let folder = activeFolder {
             let record = WorkshopInstalledItem(
                 id: item.id, title: item.title, appID: item.appID,
