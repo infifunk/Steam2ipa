@@ -32,12 +32,16 @@ final class WorkshopDownloader: ObservableObject {
     private let engine = SteamengineNewEngine()
     private var pollTask: Task<Void, Never>?
     private var activeFolder: URL?
+    private var queueURL: URL? {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first?
+            .appendingPathComponent("Steam2ipa/Workshop/queue.json")
+    }
     private var storeURL: URL? {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first?
             .appendingPathComponent("Steam2ipa/Workshop/library.json")
     }
 
-    init() { loadInstalled(); loadFavorites() }
+    init() { loadInstalled(); loadFavorites(); loadQueue() }
 
     func connect() async {
         guard let engine else {
@@ -106,17 +110,20 @@ final class WorkshopDownloader: ObservableObject {
         guard !queue.contains(where: { $0.id == item.id }),
               activeItem?.id != item.id else { return }
         queue.append(item)
+        saveQueue()
         lastError = ""
         if isConnected && !isDownloading { startNext() }
     }
 
     func removeQueued(_ item: SteamWorkshopItem) {
         queue.removeAll { $0.id == item.id }
+        saveQueue()
     }
 
     func startNext() {
         guard isConnected, !isDownloading, !queue.isEmpty else { return }
         let item = queue.removeFirst()
+        saveQueue()
         start(item)
     }
 
@@ -251,6 +258,22 @@ final class WorkshopDownloader: ObservableObject {
     func reveal(_ item: WorkshopInstalledItem) -> URL? {
         guard FileManager.default.fileExists(atPath: item.folderPath) else { return nil }
         return URL(fileURLWithPath: item.folderPath, isDirectory: true)
+    }
+
+    private func loadQueue() {
+        guard let url = queueURL, let data = try? Data(contentsOf: url),
+              let records = try? JSONDecoder().decode([SteamWorkshopItem].self, from: data) else { return }
+        queue = records
+    }
+
+    private func saveQueue() {
+        guard let url = queueURL else { return }
+        do {
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try JSONEncoder().encode(queue).write(to: url, options: .atomic)
+        } catch {
+            lastError = "Couldn't save Workshop queue: \(error.localizedDescription)"
+        }
     }
 
     private func loadInstalled() {
