@@ -9,6 +9,9 @@ on:
   push:
     branches:
       - feature/workshop-downloader
+  pull_request:
+    branches:
+      - main
 
 permissions:
   actions: write
