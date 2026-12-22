@@ -4,89 +4,359 @@ struct WorkshopScreen: View {
     let app: SteamAppInfo
     @ObservedObject var library: SteamLibraryViewModel
     @StateObject private var downloader = WorkshopDownloader()
-    @State private var itemID = ""
-
-    private var percent: Int { Int((downloader.progress * 100).rounded()) }
+    @State private var searchText = ""
+    @State private var sort: WorkshopSort = .popular
+    @State private var items: [SteamWorkshopItem] = []
+    @State private var selectedItem: SteamWorkshopItem?
+    @State private var selectedTab = "Browse"
+    @State private var isSearching = false
+    @State private var updateIDs: Set<String> = []
+    @State private var page = 1
+    @State private var hasSearched = false
 
     var body: some View {
-        List {
-            Section {
-                VStack(alignment: .leading, spacing: 8) {
-                    Label("Steam Workshop", systemImage: "hammer")
-                        .font(.title2.bold())
-                    Text("Download Workshop content for \(app.name) directly into Steam2ipa Storage.")
-                        .font(.footnote).foregroundStyle(.secondary)
-                    LabeledContent("Steam App ID", value: String(app.appID))
-                }
-                .padding(.vertical, 5)
+        VStack(spacing: 0) {
+            connectionBanner
+            Picker("Workshop", selection: $selectedTab) {
+                Text("Browse").tag("Browse")
+                Text("Downloads").tag("Downloads")
             }
+            .pickerStyle(.segmented)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
 
-            Section("Steam connection") {
-                HStack {
-                    Label(downloader.status, systemImage: downloader.status == "Connected to Steam" ? "checkmark.circle.fill" : "network")
-                    Spacer()
-                    if downloader.status != "Connected to Steam" {
-                        Button("Connect") { Task { await downloader.connect() } }
-                            .buttonStyle(.bordered)
-                    }
-                }
+            if selectedTab == "Browse" {
+                browseContent
+            } else {
+                downloadsContent
+            }
+        }
+        .background(Steam2ipaBackdrop())
+        .navigationTitle("Steam Workshop")
+        .navigationBarTitleDisplayMode(.inline)
+        .sheet(item: $selectedItem) { item in
+            WorkshopItemDetailSheet(item: item, isQueued: downloader.queue.contains(where: { $0.id == item.id }),
+                                    isInstalled: downloader.installed.contains(where: { $0.id == item.id && $0.appID == app.appID }),
+                                    download: { downloader.enqueue(item) })
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
+        }
+        .task {
+            await downloader.connect()
+            if !hasSearched { await search() }
+            updateIDs = await downloader.checkForUpdates()
+        }
+        .task(id: searchText + sort.rawValue) {
+            try? await Task.sleep(for: .milliseconds(450))
+            guard !Task.isCancelled else { return }
+            await search()
+        }
+    }
+
+    private var connectionBanner: some View {
+        HStack(spacing: 10) {
+            Image(systemName: downloader.isConnected ? "checkmark.circle.fill" : "network")
+                .foregroundStyle(downloader.isConnected ? .green : .secondary)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(downloader.isConnected ? "Connected to Steam" : downloader.status)
+                    .font(.subheadline.weight(.semibold))
                 if !downloader.lastError.isEmpty {
-                    Text(downloader.lastError).font(.footnote).foregroundStyle(.orange).textSelection(.enabled)
+                    Text(downloader.lastError).font(.caption).foregroundStyle(.orange).lineLimit(2)
+                } else {
+                    Text(app.name).font(.caption).foregroundStyle(.secondary)
                 }
             }
+            Spacer()
+            if !downloader.isConnected {
+                Button("Connect") { Task { await downloader.connect() } }
+                    .buttonStyle(.bordered)
+            }
+        }
+        .padding(12)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
+        .padding(.horizontal, 16)
+        .padding(.top, 8)
+    }
 
-            Section("Workshop item") {
-                TextField("Paste Workshop item ID", text: $itemID)
-                    .keyboardType(.numberPad)
+    private var browseContent: some View {
+        VStack(spacing: 10) {
+            HStack(spacing: 8) {
+                Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+                TextField("Search Workshop for \(app.name)", text: $searchText)
                     .textInputAutocapitalization(.never)
-                Text("Open the item's Steam Workshop page and copy the number after id= in its URL.")
-                    .font(.caption).foregroundStyle(.secondary)
-                Button {
-                    downloader.download(itemID: itemID, appID: app.appID)
-                } label: {
-                    Label("Download Workshop Item", systemImage: "arrow.down.circle.fill")
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.borderedProminent)
-                .disabled(downloader.isDownloading || downloader.status != "Connected to Steam" ||
-                          library.activeDownloadAppID != nil || library.isArchiveVerifying)
-                if library.activeDownloadAppID != nil {
-                    Text("Pause the game download before starting a Workshop download.")
-                        .font(.caption).foregroundStyle(.orange)
+                    .autocorrectionDisabled()
+                    .submitLabel(.search)
+                    .onSubmit { Task { await search() } }
+                if !searchText.isEmpty {
+                    Button { searchText = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary) }
                 }
             }
+            .padding(11)
+            .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 12))
+            .padding(.horizontal, 16)
 
-            if downloader.isDownloading || downloader.completedFolder != nil {
-                Section("Download progress") {
-                    HStack {
-                        Text(downloader.status)
-                        Spacer()
-                        Text("\(percent)%").monospacedDigit().fontWeight(.semibold)
+            HStack {
+                Menu {
+                    ForEach(WorkshopSort.allCases) { option in
+                        Button(option.title) { sort = option }
                     }
-                    ProgressView(value: downloader.progress)
-                    if !downloader.currentFile.isEmpty {
-                        Text(downloader.currentFile).font(.caption.monospaced()).foregroundStyle(.secondary)
-                            .lineLimit(3).textSelection(.enabled)
+                } label: {
+                    Label(sort.title, systemImage: "arrow.up.arrow.down")
+                        .font(.caption.weight(.medium))
+                }
+                Spacer()
+                if isSearching { ProgressView().controlSize(.small) }
+                Text("\(items.count) items").font(.caption).foregroundStyle(.secondary)
+            }
+            .padding(.horizontal, 18)
+
+            if items.isEmpty && !isSearching {
+                ContentUnavailableView(
+                    hasSearched ? "No Workshop items found" : "Search Steam Workshop",
+                    systemImage: "hammer",
+                    description: Text("Try another search term or change the sort order.")
+                )
+            } else {
+                ScrollView {
+                    LazyVStack(spacing: 12) {
+                        ForEach(items) { item in
+                            WorkshopItemRow(item: item,
+                                            isQueued: downloader.queue.contains(where: { $0.id == item.id }),
+                                            isInstalled: downloader.installed.contains(where: { $0.id == item.id && $0.appID == app.appID }),
+                                            hasUpdate: updateIDs.contains(item.id),
+                                            open: { selectedItem = item },
+                                            download: { downloader.enqueue(item) })
+                        }
+                        Button("Load More") {
+                            page += 1
+                            Task { await loadMore() }
+                        }
+                        .buttonStyle(.bordered)
+                        .padding(.vertical, 12)
                     }
-                    if downloader.totalBytes > 0 {
-                        Text(ByteCountFormatter.string(fromByteCount: downloader.totalBytes, countStyle: .file))
-                            .font(.caption).foregroundStyle(.secondary)
-                    }
-                    if downloader.isDownloading {
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 24)
+                }
+            }
+        }
+    }
+
+    private var downloadsContent: some View {
+        List {
+            if downloader.isDownloading, let active = downloader.activeItem {
+                Section("Downloading") {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(active.title).font(.headline)
+                        HStack {
+                            Text(downloader.status).font(.caption).foregroundStyle(.secondary)
+                            Spacer()
+                            Text("\(Int(downloader.progress * 100))%").font(.caption.monospacedDigit())
+                        }
+                        ProgressView(value: downloader.progress)
+                        if !downloader.currentFile.isEmpty {
+                            Text(downloader.currentFile).font(.caption.monospaced()).lineLimit(2)
+                        }
                         Button("Cancel Download", role: .destructive) { downloader.cancel() }
                     }
-                    if let folder = downloader.completedFolder {
-                        ShareLink(item: folder) {
-                            Label("Export Workshop Folder", systemImage: "square.and.arrow.up")
+                }
+            }
+            if !downloader.queue.isEmpty {
+                Section("Queue · \(downloader.queue.count)") {
+                    ForEach(downloader.queue) { item in
+                        HStack {
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(item.title).font(.subheadline.weight(.medium)).lineLimit(2)
+                                Text("Workshop ID · \(item.id)").font(.caption).foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            Button(role: .destructive) { downloader.removeQueued(item) } label: {
+                                Image(systemName: "xmark.circle")
+                            }
+                            .buttonStyle(.plain)
                         }
+                    }
+                }
+            }
+            Section("Downloaded · \(downloader.installed.count)") {
+                if downloader.installed.isEmpty {
+                    ContentUnavailableView("No Workshop downloads", systemImage: "tray")
+                } else {
+                    ForEach(downloader.installed) { item in
+                        VStack(alignment: .leading, spacing: 7) {
+                            HStack {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(item.title).font(.subheadline.weight(.semibold))
+                                    Text("ID \(item.id) · \(ByteCountFormatter.string(fromByteCount: item.fileSize, countStyle: .file))")
+                                        .font(.caption).foregroundStyle(.secondary)
+                                }
+                                Spacer()
+                                if updateIDs.contains(item.id) {
+                                    Label("Update", systemImage: "arrow.down.circle.fill").font(.caption).foregroundStyle(.orange)
+                                }
+                            }
+                            HStack {
+                                if let url = downloader.reveal(item) {
+                                    ShareLink(item: url) { Label("Export", systemImage: "square.and.arrow.up") }
+                                } else {
+                                    Text("Folder missing").font(.caption).foregroundStyle(.secondary)
+                                }
+                                Spacer()
+                                Button(role: .destructive) { downloader.removeInstalled(item) } label: {
+                                    Label("Delete", systemImage: "trash")
+                                }
+                            }
+                            .font(.caption)
+                        }
+                        .padding(.vertical, 4)
                     }
                 }
             }
         }
         .scrollContentBackground(.hidden)
-        .background(Steam2ipaBackdrop())
-        .navigationTitle("Workshop")
-        .navigationBarTitleDisplayMode(.inline)
-        .task { await downloader.connect() }
+        .overlay(alignment: .bottom) {
+            if downloader.completedFolder != nil {
+                Text("Workshop download completed")
+                    .font(.caption.weight(.medium))
+                    .padding(10)
+                    .background(.regularMaterial, in: Capsule())
+                    .padding(.bottom, 8)
+            }
+        }
+    }
+
+    private func search() async {
+        isSearching = true
+        page = 1
+        do {
+            items = try await SteamWorkshopAPI.search(appID: app.appID, term: searchText, page: 1, sort: sort)
+            hasSearched = true
+        } catch {
+            downloaderError(error)
+        }
+        isSearching = false
+    }
+
+    private func loadMore() async {
+        isSearching = true
+        do {
+            let more = try await SteamWorkshopAPI.search(appID: app.appID, term: searchText, page: page, sort: sort)
+            let known = Set(items.map(\.id))
+            items.append(contentsOf: more.filter { !known.contains($0.id) })
+        } catch { downloaderError(error) }
+        isSearching = false
+    }
+
+    private func downloaderError(_ error: Error) {
+        // Keep current results visible when Steam's public Workshop endpoint is unavailable.
+        if items.isEmpty { hasSearched = true }
+    }
+}
+
+private struct WorkshopItemRow: View {
+    let item: SteamWorkshopItem
+    let isQueued: Bool
+    let isInstalled: Bool
+    let hasUpdate: Bool
+    let open: () -> Void
+    let download: () -> Void
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            AsyncImage(url: URL(string: item.imageURL)) { phase in
+                if let image = phase.image {
+                    image.resizable().scaledToFill()
+                } else {
+                    RoundedRectangle(cornerRadius: 10).fill(.quaternary)
+                        .overlay(Image(systemName: "hammer").foregroundStyle(.secondary))
+                }
+            }
+            .frame(width: 104, height: 76)
+            .clipShape(RoundedRectangle(cornerRadius: 10))
+            VStack(alignment: .leading, spacing: 5) {
+                Button(action: open) {
+                    Text(item.title).font(.subheadline.weight(.semibold)).multilineTextAlignment(.leading)
+                        .lineLimit(2).frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .buttonStyle(.plain)
+                if !item.tags.isEmpty {
+                    Text(item.tags.prefix(3).joined(separator: " · "))
+                        .font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+                }
+                HStack {
+                    Text(item.fileSize > 0 ? ByteCountFormatter.string(fromByteCount: item.fileSize, countStyle: .file) : "Workshop item")
+                        .font(.caption2).foregroundStyle(.secondary)
+                    Spacer()
+                    if hasUpdate {
+                        Text("UPDATE").font(.system(size: 9, weight: .bold)).foregroundStyle(.orange)
+                    } else if isInstalled {
+                        Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+                    } else if isQueued {
+                        Text("QUEUED").font(.system(size: 9, weight: .bold)).foregroundStyle(.secondary)
+                    }
+                    Button(action: download) {
+                        Image(systemName: isQueued || isInstalled && !hasUpdate ? "checkmark" : "arrow.down.circle.fill")
+                            .font(.title3)
+                    }
+                    .disabled(isQueued || (isInstalled && !hasUpdate))
+                }
+            }
+        }
+        .padding(10)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
+        .contentShape(Rectangle())
+    }
+}
+
+private struct WorkshopItemDetailSheet: View {
+    let item: SteamWorkshopItem
+    let isQueued: Bool
+    let isInstalled: Bool
+    let download: () -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    AsyncImage(url: URL(string: item.imageURL)) { phase in
+                        if let image = phase.image { image.resizable().scaledToFit() }
+                        else { RoundedRectangle(cornerRadius: 14).fill(.quaternary).frame(height: 190) }
+                    }
+                    .clipShape(RoundedRectangle(cornerRadius: 14))
+                    Text(item.title).font(.title2.bold())
+                    HStack {
+                        Label("ID \(item.id)", systemImage: "number")
+                        Spacer()
+                        Text(ByteCountFormatter.string(fromByteCount: item.fileSize, countStyle: .file))
+                    }
+                    .font(.caption).foregroundStyle(.secondary)
+                    if !item.tags.isEmpty {
+                        Text(item.tags.joined(separator: " · ")).font(.caption).foregroundStyle(.secondary)
+                    }
+                    Text(item.description.isEmpty ? "No description provided by the Workshop creator." : item.description)
+                        .font(.body)
+                        .textSelection(.enabled)
+                    HStack {
+                        Button(action: { download(); dismiss() }) {
+                            Label(isQueued ? "In Download Queue" : (isInstalled ? "Download Again" : "Download"),
+                                  systemImage: "arrow.down.circle.fill")
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .disabled(isQueued)
+                        ShareLink(item: item.pageURL) { Image(systemName: "safari") }
+                            .buttonStyle(.bordered)
+                    }
+                }
+                .padding(18)
+            }
+            .navigationTitle("Workshop Item")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Done") { dismiss() }
+                }
+            }
+        }
     }
 }
