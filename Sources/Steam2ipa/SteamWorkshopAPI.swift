@@ -96,6 +96,61 @@ enum SteamWorkshopAPI {
         return try await details(ids: Array(ids.prefix(50)))
     }
 
+
+    static func pageInfo(id: String) async -> SteamWorkshopPageInfo {
+        guard let url = URL(string: "https://steamcommunity.com/sharedfiles/filedetails/?id=\(id)") else { return .empty }
+        var request = URLRequest(url: url)
+        request.timeoutInterval = 18
+        request.setValue("birthtime=631152001; lastagecheckage=1-0-1990; wants_mature_content=1; Steam_Language=english", forHTTPHeaderField: "Cookie")
+        guard let (data, response) = try? await URLSession.shared.data(for: request),
+              let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode),
+              let html = String(data: data, encoding: .utf8) else { return .empty }
+
+        let author = firstMatch(#"class="friendBlockContent"[^>]*>\\s*([^<]+)"#, in: html)
+            ?? firstMatch(#"class="workshopItemAuthorName"[^>]*>\\s*([^<]+)"#, in: html) ?? ""
+        let game = firstMatch(#"class="apphub_AppName[^"]*"[^>]*>([^<]+)<"#, in: html) ?? ""
+        let ratingText = firstMatch(#"(\\d)-star(?:_large)?\\.png"#, in: html)
+        let rating = ratingText.flatMap(Double.init)
+        let countText = firstMatch(#"class="numRatings"[^>]*>[\\s\\S]{0,64}?([\\d][\\d,\\.\\s]*)"#, in: html)
+        let ratingCount = countText.map { Int($0.filter(\.isNumber)) ?? 0 }
+        var shots: [String] = []
+        let regionStart = html.range(of: "highlight_player_area")?.lowerBound
+            ?? html.range(of: "highlight_strip")?.lowerBound ?? html.startIndex
+        let regionEnd = html.index(regionStart, offsetBy: 60000, limitedBy: html.endIndex) ?? html.endIndex
+        let region = String(html[regionStart..<regionEnd])
+        for pattern in [
+            #"https://(?:steamuserimages-a\\.akamaihd\\.net|images\\.steamusercontent\\.com|cdn\\.[a-z\\.]*steamstatic\\.com)/ugc/[A-Za-z0-9_\\-/]+/?(?:\\?[^"'\\s<>]*)?"#,
+            #"https://steamcommunity\\.com/economy/image/[A-Za-z0-9_/-]+"#
+        ] {
+            guard let regex = try? NSRegularExpression(pattern: pattern) else { continue }
+            let ns = region as NSString
+            for match in regex.matches(in: region, range: NSRange(location: 0, length: ns.length)) {
+                let value = ns.substring(with: match.range)
+                if !shots.contains(value) { shots.append(value) }
+            }
+        }
+        return SteamWorkshopPageInfo(author: decodeEntities(author).trimmingCharacters(in: .whitespacesAndNewlines),
+                                     gameName: decodeEntities(game).trimmingCharacters(in: .whitespacesAndNewlines),
+                                     rating: rating, ratingCount: ratingCount, screenshots: Array(shots.prefix(12)))
+    }
+
+    private static func firstMatch(_ pattern: String, in text: String) -> String? {
+        guard let regex = try? NSRegularExpression(pattern: pattern, options: [.dotMatchesLineSeparators]) else { return nil }
+        let ns = text as NSString
+        guard let match = regex.firstMatch(in: text, range: NSRange(location: 0, length: ns.length)),
+              match.numberOfRanges > 1 else { return nil }
+        return ns.substring(with: match.range(at: 1))
+    }
+
+    private static func decodeEntities(_ value: String) -> String {
+        value.replacingOccurrences(of: "&amp;", with: "&")
+            .replacingOccurrences(of: "&quot;", with: "\"")
+            .replacingOccurrences(of: "&#39;", with: "'")
+            .replacingOccurrences(of: "&lt;", with: "<")
+            .replacingOccurrences(of: "&gt;", with: ">")
+            .replacingOccurrences(of: "&nbsp;", with: " ")
+    }
+
     static func cleanHTML(_ value: String) -> String {
         var result = value
         for (pattern, replacement) in [
@@ -134,4 +189,13 @@ enum WorkshopSort: String, CaseIterable, Identifiable {
 enum WorkshopAPIError: LocalizedError {
     case invalidResponse
     var errorDescription: String? { "Steam Workshop did not return a usable response. Try again." }
+}
+
+struct SteamWorkshopPageInfo {
+    var author: String
+    var gameName: String
+    var rating: Double?
+    var ratingCount: Int?
+    var screenshots: [String]
+    static let empty = SteamWorkshopPageInfo(author: "", gameName: "", rating: nil, ratingCount: nil, screenshots: [])
 }
