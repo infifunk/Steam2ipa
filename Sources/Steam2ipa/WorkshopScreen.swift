@@ -55,10 +55,14 @@ struct WorkshopScreen: View {
             updateIDs = await downloader.checkForUpdates()
             await loadFavorites()
         }
-        .task(id: searchText + sort.rawValue) {
+        .task(id: searchText + sort.rawValue + selectedTab) {
+            guard selectedTab == "Browse" else { return }
             try? await Task.sleep(for: .milliseconds(450))
             guard !Task.isCancelled else { return }
             await search()
+        }
+        .task(id: selectedTab) {
+            if selectedTab == "Favorites" { await loadFavorites() }
         }
     }
 
