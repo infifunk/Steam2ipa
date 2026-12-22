@@ -35,3 +35,7 @@ supplied by Apple and remain subject to Apple's applicable platform terms.
 Steam2ipa is not affiliated with Valve. Steam, Fallout, and Fallout 4 are trademarks
 or property of their respective owners. Steam2ipa does not include game content,
 Steam credentials, or Valve binaries.
+
+## Steam Workshop engine
+
+The Workshop bridge in `ios-engine/bridge.go` is adapted from ModShelf by shplash and is licensed under GPL-3.0-only; see `ios-engine/LICENSE`. The Workshop download library is `github.com/shplash/go-steam`, licensed under MIT; see the dependency and attribution details in `ios-engine/THIRD_PARTY_NOTICES.md`.
