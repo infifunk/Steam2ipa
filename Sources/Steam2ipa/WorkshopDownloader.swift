@@ -73,6 +73,7 @@ final class WorkshopDownloader: ObservableObject {
         status = engine.status()
         isConnected = engine.isAuthenticated()
         lastError = engine.lastError()
+        if isConnected { startNext() }
     }
 
     func isFavorite(_ id: String) -> Bool { favoriteIDs.contains(id) }
@@ -106,7 +107,7 @@ final class WorkshopDownloader: ObservableObject {
               activeItem?.id != item.id else { return }
         queue.append(item)
         lastError = ""
-        if !isDownloading { startNext() }
+        if isConnected && !isDownloading { startNext() }
     }
 
     func removeQueued(_ item: SteamWorkshopItem) {
@@ -114,7 +115,7 @@ final class WorkshopDownloader: ObservableObject {
     }
 
     func startNext() {
-        guard !isDownloading, !queue.isEmpty else { return }
+        guard isConnected, !isDownloading, !queue.isEmpty else { return }
         let item = queue.removeFirst()
         start(item)
     }
