@@ -5,6 +5,8 @@ struct WorkshopScreen: View {
     @ObservedObject var library: SteamLibraryViewModel
     @StateObject private var downloader = WorkshopDownloader()
     @State private var searchText = ""
+    @State private var quickInput = ""
+    @State private var quickError = ""
     @State private var sort: WorkshopSort = .popular
     @State private var items: [SteamWorkshopItem] = []
     @State private var selectedItem: SteamWorkshopItem?
@@ -80,6 +82,21 @@ struct WorkshopScreen: View {
 
     private var browseContent: some View {
         VStack(spacing: 10) {
+            HStack(spacing: 8) {
+                TextField("Paste Workshop URL or item ID", text: $quickInput)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                Button("Add") { Task { await addByLink() } }
+                    .buttonStyle(.borderedProminent)
+                    .disabled(quickInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || downloader.isDownloading)
+            }
+            .padding(10)
+            .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 12))
+            .padding(.horizontal, 16)
+            if !quickError.isEmpty {
+                Text(quickError).font(.caption).foregroundStyle(.orange).padding(.horizontal, 18)
+            }
+
             HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
                 TextField("Search Workshop for \(app.name)", text: $searchText)
@@ -237,6 +254,30 @@ struct WorkshopScreen: View {
                     .background(.regularMaterial, in: Capsule())
                     .padding(.bottom, 8)
             }
+        }
+    }
+
+    private func addByLink() async {
+        guard let id = SteamWorkshopAPI.workshopID(from: quickInput) else {
+            quickError = "Paste a valid Steam Workshop URL or numeric item ID."
+            return
+        }
+        quickError = ""
+        do {
+            guard var item = try await SteamWorkshopAPI.details(ids: [id]).first else {
+                quickError = "Steam couldn't find that Workshop item. It may be private or removed."
+                return
+            }
+            if item.appID == 0 { item.appID = app.appID }
+            guard item.appID == app.appID else {
+                quickError = "That Workshop item belongs to a different Steam game."
+                return
+            }
+            downloader.enqueue(item)
+            quickInput = ""
+            selectedTab = "Downloads"
+        } catch {
+            quickError = error.localizedDescription
         }
     }
 
