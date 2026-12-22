@@ -9,6 +9,7 @@ struct WorkshopScreen: View {
     @State private var quickError = ""
     @State private var sort: WorkshopSort = .popular
     @State private var items: [SteamWorkshopItem] = []
+    @State private var favoriteItems: [SteamWorkshopItem] = []
     @State private var selectedItem: SteamWorkshopItem?
     @State private var selectedTab = "Browse"
     @State private var isSearching = false
@@ -21,6 +22,7 @@ struct WorkshopScreen: View {
             connectionBanner
             Picker("Workshop", selection: $selectedTab) {
                 Text("Browse").tag("Browse")
+                Text("Favorites").tag("Favorites")
                 Text("Downloads").tag("Downloads")
             }
             .pickerStyle(.segmented)
@@ -29,6 +31,8 @@ struct WorkshopScreen: View {
 
             if selectedTab == "Browse" {
                 browseContent
+            } else if selectedTab == "Favorites" {
+                favoritesContent
             } else {
                 downloadsContent
             }
@@ -49,6 +53,7 @@ struct WorkshopScreen: View {
             await downloader.connect()
             if !hasSearched { await search() }
             updateIDs = await downloader.checkForUpdates()
+            await loadFavorites()
         }
         .task(id: searchText + sort.rawValue) {
             try? await Task.sleep(for: .milliseconds(450))
@@ -159,6 +164,48 @@ struct WorkshopScreen: View {
                     .padding(.bottom, 24)
                 }
             }
+        }
+    }
+
+    private var favoritesContent: some View {
+        Group {
+            if favoriteItems.isEmpty {
+                ContentUnavailableView("No favorites yet", systemImage: "heart",
+                                       description: Text("Tap the heart on a Workshop item to save it here."))
+            } else {
+                ScrollView {
+                    LazyVStack(spacing: 12) {
+                        ForEach(favoriteItems) { item in
+                            WorkshopItemRow(item: item,
+                                            isQueued: downloader.queue.contains(where: { $0.id == item.id }),
+                                            isInstalled: downloader.installed.contains(where: { $0.id == item.id && $0.appID == app.appID }),
+                                            isFavorite: true,
+                                            hasUpdate: updateIDs.contains(item.id),
+                                            open: { selectedItem = item },
+                                            toggleFavorite: {
+                                                downloader.toggleFavorite(item.id)
+                                                favoriteItems.removeAll { $0.id == item.id }
+                                            },
+                                            download: { downloader.enqueue(item) })
+                        }
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 12)
+                }
+            }
+        }
+    }
+
+    private func loadFavorites() async {
+        guard !downloader.favoriteIDs.isEmpty else {
+            favoriteItems = []
+            return
+        }
+        do {
+            favoriteItems = try await SteamWorkshopAPI.details(ids: Array(downloader.favoriteIDs).sorted())
+                .filter { $0.appID == 0 || $0.appID == app.appID }
+        } catch {
+            favoriteItems = []
         }
     }
 
