@@ -1365,6 +1365,7 @@ private struct InternalStorageScreen: View {
     @ObservedObject var library: SteamLibraryViewModel
     @State private var usedBytes: Int64 = 0
     @State private var gameBytes: Int64 = 0
+    @State private var workshopBytes: Int64 = 0
     @State private var cacheBytes: Int64 = 0
     @State private var showingRemoveGames = false
     @State private var showingReset = false
@@ -1396,6 +1397,16 @@ private struct InternalStorageScreen: View {
                         Label("Game Files", systemImage: "folder")
                         Spacer()
                         Text(ByteCountFormatter.string(fromByteCount: gameBytes, countStyle: .file))
+                            .foregroundStyle(.secondary).monospacedDigit()
+                    }
+                }
+                NavigationLink {
+                    GameFilesBrowserScreen(rootURL: documentsURL?.appendingPathComponent("Workshop", isDirectory: true))
+                } label: {
+                    HStack {
+                        Label("Workshop Downloads", systemImage: "hammer")
+                        Spacer()
+                        Text(ByteCountFormatter.string(fromByteCount: workshopBytes, countStyle: .file))
                             .foregroundStyle(.secondary).monospacedDigit()
                     }
                 }
@@ -1455,10 +1466,12 @@ private struct InternalStorageScreen: View {
         let cache = cacheURL
         Task.detached(priority: .utility) {
             let games = Self.directorySize(documents?.appendingPathComponent("Downloads"))
+            let workshops = Self.directorySize(documents?.appendingPathComponent("Workshop"))
             let caches = Self.directorySize(cache)
             let total = Self.directorySize(documents) + caches
             await MainActor.run {
                 gameBytes = games
+                workshopBytes = workshops
                 cacheBytes = caches
                 usedBytes = total
             }
