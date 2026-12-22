@@ -177,6 +177,20 @@ struct WorkshopScreen: View {
                     }
                 }
             }
+            Section {
+                HStack {
+                    Button("Check for Updates") {
+                        Task { updateIDs = await downloader.checkForUpdates() }
+                    }
+                    Spacer()
+                    Button("Update All") { downloader.updateAll() }
+                        .disabled(updateIDs.isEmpty || downloader.isDownloading)
+                }
+                if !updateIDs.isEmpty {
+                    Text("\(updateIDs.count) Workshop item(s) have updates available.")
+                        .font(.caption).foregroundStyle(.orange)
+                }
+            }
             Section("Downloaded · \(downloader.installed.count)") {
                 if downloader.installed.isEmpty {
                     ContentUnavailableView("No Workshop downloads", systemImage: "tray")
@@ -191,7 +205,9 @@ struct WorkshopScreen: View {
                                 }
                                 Spacer()
                                 if updateIDs.contains(item.id) {
-                                    Label("Update", systemImage: "arrow.down.circle.fill").font(.caption).foregroundStyle(.orange)
+                                    Button("Update") { downloader.updateInstalled(item) }
+                                        .font(.caption.weight(.semibold)).foregroundStyle(.orange)
+                                        .disabled(downloader.isDownloading)
                                 }
                             }
                             HStack {
