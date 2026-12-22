@@ -3,6 +3,11 @@ import Combine
 import SteamEngine
 
 @MainActor
+enum WorkshopDownloadCoordinator {
+    static var isActive = false
+}
+
+@MainActor
 final class WorkshopDownloader: ObservableObject {
     @Published private(set) var status = "Checking Steam session…"
     @Published private(set) var lastError = ""
@@ -82,6 +87,7 @@ final class WorkshopDownloader: ObservableObject {
             return
         }
         isDownloading = true
+        WorkshopDownloadCoordinator.isActive = true
         progress = 0
         totalBytes = 0
         currentFile = ""
@@ -100,10 +106,12 @@ final class WorkshopDownloader: ObservableObject {
                 if self.status == "Download complete" {
                     self.completedFolder = folder
                     self.isDownloading = false
+                    WorkshopDownloadCoordinator.isActive = false
                     return
                 }
                 if self.status == "Download failed" || self.status == "Download cancelled" {
                     self.isDownloading = false
+                    WorkshopDownloadCoordinator.isActive = false
                     return
                 }
                 try? await Task.sleep(for: .milliseconds(500))
