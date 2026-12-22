@@ -27,6 +27,7 @@ targets:
     dependencies:
       - package: swift-markdown-ui
         product: MarkdownUI
+      - framework: ios-engine/SteamEngine.xcframework
     sources:
       - path: Sources/Steam2ipa
     info:

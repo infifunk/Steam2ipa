@@ -84,7 +84,7 @@ final class SteamLibraryViewModel: ObservableObject {
     }
 
     func startDownload(appID: UInt32, verifying: Bool = false) {
-        guard activeDownloadAppID == nil else { return }
+        guard activeDownloadAppID == nil, !WorkshopDownloadCoordinator.isActive else { return }
         guard let app = supportedApps[appID] else {
             downloadStatus = "This app is not present in the current Steam library."
             return
@@ -380,7 +380,7 @@ final class SteamLibraryViewModel: ObservableObject {
     @Published private(set) var archiveVerificationTotalFiles = 0
 
     private func beginArchiveCheck(_ mode: String, url: URL) -> Bool {
-        guard !isArchiveVerifying, activeDownloadAppID == nil else { return false }
+        guard !isArchiveVerifying, activeDownloadAppID == nil, !WorkshopDownloadCoordinator.isActive else { return false }
         isArchiveVerifying = true
         archiveVerificationMode = mode
         archiveVerificationCurrentFile = "Reading ZIP directory…"
