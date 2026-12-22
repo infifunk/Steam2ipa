@@ -208,8 +208,7 @@ struct WorkshopScreen: View {
             return
         }
         do {
-            favoriteItems = try await SteamWorkshopAPI.details(ids: Array(downloader.favoriteIDs).sorted())
-                .filter { $0.appID == 0 || $0.appID == app.appID }
+            favoriteItems = normalize(try await SteamWorkshopAPI.details(ids: Array(downloader.favoriteIDs).sorted()))
         } catch {
             favoriteItems = []
         }
@@ -319,6 +318,15 @@ struct WorkshopScreen: View {
         }
     }
 
+    private func normalize(_ records: [SteamWorkshopItem]) -> [SteamWorkshopItem] {
+        records.compactMap { record in
+            guard record.appID == 0 || record.appID == app.appID else { return nil }
+            var copy = record
+            if copy.appID == 0 { copy.appID = app.appID }
+            return copy
+        }
+    }
+
     private func addByLink() async {
         guard let id = SteamWorkshopAPI.workshopID(from: quickInput) else {
             quickError = "Paste a valid Steam Workshop URL or numeric item ID."
@@ -347,7 +355,7 @@ struct WorkshopScreen: View {
         isSearching = true
         page = 1
         do {
-            items = try await SteamWorkshopAPI.search(appID: app.appID, term: searchText, page: 1, sort: sort)
+            items = normalize(try await SteamWorkshopAPI.search(appID: app.appID, term: searchText, page: 1, sort: sort))
             hasSearched = true
         } catch {
             downloaderError(error)
@@ -358,7 +366,7 @@ struct WorkshopScreen: View {
     private func loadMore() async {
         isSearching = true
         do {
-            let more = try await SteamWorkshopAPI.search(appID: app.appID, term: searchText, page: page, sort: sort)
+            let more = normalize(try await SteamWorkshopAPI.search(appID: app.appID, term: searchText, page: page, sort: sort))
             let known = Set(items.map(\.id))
             items.append(contentsOf: more.filter { !known.contains($0.id) })
         } catch { downloaderError(error) }
