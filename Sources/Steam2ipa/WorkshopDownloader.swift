@@ -152,6 +152,7 @@ final class WorkshopDownloader: ObservableObject {
         }
         activeItem = item
         activeFolder = folder
+        saveQueue()
         lastError = ""
         completedFolder = nil
         isDownloading = true
@@ -209,6 +210,7 @@ final class WorkshopDownloader: ObservableObject {
         WorkshopDownloadCoordinator.isActive = false
         activeItem = nil
         activeFolder = nil
+        saveQueue()
         if !queue.isEmpty { startNext() }
     }
 
@@ -270,7 +272,8 @@ final class WorkshopDownloader: ObservableObject {
         guard let url = queueURL else { return }
         do {
             try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try JSONEncoder().encode(queue).write(to: url, options: .atomic)
+            let pending = (activeItem.map { [$0] } ?? []) + queue
+            try JSONEncoder().encode(pending).write(to: url, options: .atomic)
         } catch {
             lastError = "Couldn't save Workshop queue: \(error.localizedDescription)"
         }
