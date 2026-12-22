@@ -25,6 +25,7 @@ final class WorkshopDownloader: ObservableObject {
     @Published private(set) var queue: [SteamWorkshopItem] = []
     @Published private(set) var installed: [WorkshopInstalledItem] = []
     @Published private(set) var availableUpdates: [String: SteamWorkshopItem] = [:]
+    @Published private(set) var favoriteIDs: Set<String> = []
     @Published private(set) var completedFolder: URL?
     @Published private(set) var activeItem: SteamWorkshopItem?
 
@@ -36,7 +37,7 @@ final class WorkshopDownloader: ObservableObject {
             .appendingPathComponent("Steam2ipa/Workshop/library.json")
     }
 
-    init() { loadInstalled() }
+    init() { loadInstalled(); loadFavorites() }
 
     func connect() async {
         guard let engine else {
@@ -72,6 +73,32 @@ final class WorkshopDownloader: ObservableObject {
         status = engine.status()
         isConnected = engine.isAuthenticated()
         lastError = engine.lastError()
+    }
+
+    func isFavorite(_ id: String) -> Bool { favoriteIDs.contains(id) }
+
+    func toggleFavorite(_ id: String) {
+        if !favoriteIDs.insert(id).inserted { favoriteIDs.remove(id) }
+        saveFavorites()
+    }
+
+    private var favoritesURL: URL? {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first?
+            .appendingPathComponent("Steam2ipa/Workshop/favorites.json")
+    }
+
+    private func loadFavorites() {
+        guard let url = favoritesURL, let data = try? Data(contentsOf: url),
+              let ids = try? JSONDecoder().decode([String].self, from: data) else { return }
+        favoriteIDs = Set(ids)
+    }
+
+    private func saveFavorites() {
+        guard let url = favoritesURL else { return }
+        do {
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try JSONEncoder().encode(Array(favoriteIDs)).write(to: url, options: .atomic)
+        } catch { lastError = "Couldn't save Workshop favorites: \(error.localizedDescription)" }
     }
 
     func enqueue(_ item: SteamWorkshopItem) {
