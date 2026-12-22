@@ -803,6 +803,17 @@ private struct GameScreen: View {
                     .buttonStyle(.borderedProminent)
                     .disabled(!app.installableOnWindows || library.activeDownloadAppID != nil)
                 }
+                NavigationLink {
+                    WorkshopScreen(app: app, library: library)
+                } label: {
+                    Label("Steam Workshop", systemImage: "hammer")
+                        .font(.headline)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 11)
+                }
+                .buttonStyle(.bordered)
+                .disabled(library.activeDownloadAppID != nil || library.isArchiveVerifying)
+
                 Picker("Details", selection: $section) {
                     Text("Overview").tag("Overview")
                     Text("DLC").tag("DLC")
