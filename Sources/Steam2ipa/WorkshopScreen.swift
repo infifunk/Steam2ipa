@@ -329,6 +329,7 @@ private struct WorkshopItemDetailSheet: View {
     let isInstalled: Bool
     let download: () -> Void
     @Environment(\.dismiss) private var dismiss
+    @State private var pageInfo = SteamWorkshopPageInfo.empty
 
     var body: some View {
         NavigationStack {
@@ -340,6 +341,32 @@ private struct WorkshopItemDetailSheet: View {
                     }
                     .clipShape(RoundedRectangle(cornerRadius: 14))
                     Text(item.title).font(.title2.bold())
+                    if !pageInfo.author.isEmpty || !pageInfo.gameName.isEmpty {
+                        VStack(alignment: .leading, spacing: 3) {
+                            if !pageInfo.author.isEmpty { Label("By \(pageInfo.author)", systemImage: "person") }
+                            if !pageInfo.gameName.isEmpty { Label(pageInfo.gameName, systemImage: "gamecontroller") }
+                        }
+                        .font(.caption).foregroundStyle(.secondary)
+                    }
+                    if let rating = pageInfo.rating {
+                        Label(String(format: "%.0f / 5", rating) + (pageInfo.ratingCount.map { " · \($0.formatted()) ratings" } ?? ""),
+                              systemImage: "star.fill")
+                            .font(.caption.weight(.medium)).foregroundStyle(.orange)
+                    }
+                    if !pageInfo.screenshots.isEmpty {
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 8) {
+                                ForEach(pageInfo.screenshots, id: \.self) { url in
+                                    AsyncImage(url: URL(string: url)) { phase in
+                                        if let image = phase.image { image.resizable().scaledToFill() }
+                                        else { RoundedRectangle(cornerRadius: 9).fill(.quaternary) }
+                                    }
+                                    .frame(width: 190, height: 110)
+                                    .clipShape(RoundedRectangle(cornerRadius: 9))
+                                }
+                            }
+                        }
+                    }
                     HStack {
                         Label("ID \(item.id)", systemImage: "number")
                         Spacer()
@@ -368,6 +395,7 @@ private struct WorkshopItemDetailSheet: View {
             }
             .navigationTitle("Workshop Item")
             .navigationBarTitleDisplayMode(.inline)
+            .task(id: item.id) { pageInfo = await SteamWorkshopAPI.pageInfo(id: item.id) }
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Done") { dismiss() }
